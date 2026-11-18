@@ -1,0 +1,70 @@
+{% extends 'accounts/dashboard_base.html' %}
+
+{% block title %}Panel del cliente · AlTiro{% endblock %}
+
+{% block role_name %}Cliente{% endblock %}
+
+{% block navigation %}
+<nav>
+  <a class="active" href="{% url 'dashboard' %}">Resumen</a>
+  <a href="{% url 'dashboard_buscar_maestros' %}">Buscar maestros</a>
+  <a href="#solicitudes">Mis solicitudes</a>
+  <a href="#ordenes">Mis órdenes</a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">Área del usuario</p>
+    <h1>Hola, {{ usuario.first_name|default:usuario.username }}</h1>
+    <p>Solicita un servicio, compara cotizaciones y controla tus órdenes.</p>
+  </div>
+  <a class="button" href="#nueva-solicitud">Nueva solicitud</a>
+</div>
+
+<div class="cards">
+  <article>
+    <strong>{{ solicitudes|length }}</strong>
+    <span>Solicitudes recientes</span>
+  </article>
+  <article>
+    <strong>{{ cotizaciones }}</strong>
+    <span>Cotizaciones pendientes</span>
+  </article>
+  <article>
+    <strong>{{ ordenes|length }}</strong>
+    <span>Órdenes recientes</span>
+  </article>
+</div>
+
+<section id="solicitudes" class="panel">
+  <h2>Mis solicitudes</h2>
+  {% for solicitud in solicitudes %}
+    <div class="row">
+      <div>
+        <b>{{ solicitud.servicio.nombre }}</b>
+        <small>{{ solicitud.comuna.nombre }} · {{ solicitud.creada_en|date:'d/m/Y H:i' }}</small>
+      </div>
+      <span class="status">{{ solicitud.get_estado_display }}</span>
+    </div>
+  {% empty %}
+    <p class="muted">Todavía no tienes solicitudes. Aquí aparecerán cuando publiques un trabajo.</p>
+  {% endfor %}
+</section>
+
+<section id="ordenes" class="panel">
+  <h2>Mis órdenes</h2>
+  {% for orden in ordenes %}
+    <div class="row">
+      <div>
+        <b>Orden #{{ orden.id }}</b>
+        <small>{{ orden.maestro }} · ${{ orden.monto }}</small>
+      </div>
+      <span class="status">{{ orden.get_estado_display }}</span>
+    </div>
+  {% empty %}
+    <p class="muted">Las órdenes aceptadas aparecerán aquí.</p>
+  {% endfor %}
+</section>
+{% endblock %}

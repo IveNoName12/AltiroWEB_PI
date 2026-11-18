@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>
+    {% block title %}Panel AlTiro{% endblock %}
+  </title>
+  <link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+</head>
+
+<body>
+  <header class="topbar">
+    <a href="/" class="logo-link">
+                <img src="{% static 'core/assets/logo.png' %}" alt="Inicio" class="logo-img">
+            </a>
+    <div class="session">
+      {{ usuario.get_full_name|default:usuario.username }} ·
+      <a href="{% url 'logout' %}">Cerrar sesión</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <p class="eyebrow">Panel de trabajo</p>
+      <h2>{% block role_name %}{% endblock %}</h2>
+      {% block navigation %}{% endblock %}
+    </aside>
+    <section class="content">
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</body>
+</html>

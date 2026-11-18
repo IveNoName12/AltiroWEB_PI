@@ -1,0 +1,82 @@
+{% extends 'accounts/dashboard_base.html' %}
+
+{% block title %}Panel del maestro · AlTiro{% endblock %}
+{% block role_name %}Maestro{% endblock %}
+
+{% block navigation %}
+	<nav>
+		<a class="active" href="{% url 'dashboard' %}">Resumen</a>
+		<a href="#perfil">Mi perfil</a>
+		<a href="#disponibilidad">Disponibilidad</a>
+		<a href="#cotizaciones">Cotizaciones</a>
+		<a href="#ordenes">Órdenes</a>
+	</nav>
+{% endblock %}
+
+{% block content %}
+	<div class="heading">
+		<div>
+			<p class="eyebrow">Área profesional</p>
+			<h1>Hola, {{ usuario.first_name|default:usuario.username }}</h1>
+			<p>Gestiona tu perfil, agenda, cotizaciones y órdenes de servicio.</p>
+		</div>
+		<a class="button" href="#disponibilidad">Agregar disponibilidad</a>
+	</div>
+
+	<div class="cards">
+		<article>
+			<strong>{% if perfil.esta_habilitado %}Activo{% else %}Pendiente{% endif %}</strong>
+			<span>Estado de habilitación</span>
+		</article>
+		<article>
+			<strong>{{ bloques }}</strong>
+			<span>Bloques disponibles</span>
+		</article>
+		<article>
+			<strong>{{ cotizaciones|length }}</strong>
+			<span>Cotizaciones enviadas</span>
+		</article>
+	</div>
+
+	<section id="perfil" class="panel">
+		<h2>Mi perfil profesional</h2>
+		<div class="profile">
+			<div>
+				<b>{{ perfil.especialidad|default:'Sin especialidad' }}</b>
+				<small>{{ perfil.descripcion|default:'Completa tu descripción profesional.' }}</small>
+			</div>
+			<span class="status">{{ perfil.get_estado_curaduria_display|default:'Pendiente' }}</span>
+		</div>
+		<p class="muted">La licencia SEC y la aprobación de curaduría determinan si puedes operar.</p>
+	</section>
+
+	<section id="cotizaciones" class="panel">
+		<h2>Mis cotizaciones</h2>
+		{% for cotizacion in cotizaciones %}
+			<div class="row">
+				<div>
+					<b>{{ cotizacion.solicitud.servicio.nombre }}</b>
+					<small>${{ cotizacion.monto }} · vence {{ cotizacion.vence_en|date:'d/m/Y H:i' }}</small>
+				</div>
+				<span class="status">{{ cotizacion.get_estado_display }}</span>
+			</div>
+		{% empty %}
+			<p class="muted">Aquí aparecerán las cotizaciones que envíes.</p>
+		{% endfor %}
+	</section>
+
+	<section id="ordenes" class="panel">
+		<h2>Mis órdenes</h2>
+		{% for orden in ordenes %}
+			<div class="row">
+				<div>
+					<b>Orden #{{ orden.id }}</b>
+					<small>{{ orden.cliente.get_full_name }} · ${{ orden.monto }}</small>
+				</div>
+				<span class="status">{{ orden.get_estado_display }}</span>
+			</div>
+		{% empty %}
+			<p class="muted">Aquí aparecerán tus trabajos aceptados.</p>
+		{% endfor %}
+	</section>
+{% endblock %}
