@@ -2,7 +2,7 @@
 
 {% block content %}
 <main class="main-container">
-    
+
     <!-- Migas de pan -->
     <nav class="breadcrumbs">
         <a href="/">Inicio</a> &rsaquo; <span>Ofrecer mis servicios</span>
@@ -10,26 +10,49 @@
 
     <h1 class="page-title">¡Únete a nosotros!</h1>
 
+    {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <div class="offer-services-grid">
-        
+
         <!-- Formulario de Registro de Maestro -->
         <div class="card-box form-card">
-            <form action="#" method="POST" enctype="multipart/form-data">
+            <form action="{% url 'join' %}" method="POST" enctype="multipart/form-data">
                 {% csrf_token %}
 
                 <div class="form-group">
-                    <label for="nombre">Nombre completo</label>
-                    <input type="text" id="nombre" name="nombre" required placeholder="Ej: Juan Pérez">
+                    <label for="nombre">Nombre</label>
+                    <input type="text" id="nombre" name="nombre" value="{{ form_data.nombre|default:'' }}" required placeholder="Ej: Juan">
+                </div>
+
+                <div class="form-group">
+                    <label for="apellido">Apellido</label>
+                    <input type="text" id="apellido" name="apellido" value="{{ form_data.apellido|default:'' }}" required placeholder="Ej: Pérez">
+                </div>
+
+                <div class="form-group">
+                    <label for="telefono">Numero telefonico</label>
+                    <input type="text" id="telefono" name="telefono" value="{{ form_data.telefono|default:'' }}" required placeholder="Ej: 9 1234 5678">
+                </div>
+
+                <div class="form-group">
+                    <label for="correo">Correo electronico</label>
+                    <input type="text" id="correo" name="correo" value="{{ form_data.correo|default:'' }}" required placeholder="tucorreo@dominio.com">
                 </div>
 
                 <div class="form-group">
                     <label for="especialidad">Especialidad</label>
-                    <input type="text" id="especialidad" name="especialidad" required placeholder="Ej: Gasfitería, Electricidad">
+                    <input type="text" id="especialidad" name="especialidad" value="{{ form_data.especialidad|default:'' }}" required placeholder="Ej: Gasfitería, Electricidad">
                 </div>
 
                 <div class="form-group">
                     <label for="direccion">Dirección</label>
-                    <input type="text" id="direccion" name="direccion" required placeholder="Ej: Av. Principal 123">
+                    <input type="text" id="direccion" name="direccion" value="{{ form_data.direccion|default:'' }}" required placeholder="Ej: Av. Principal 123">
                 </div>
 
                 <!-- Sección para Cargar Carné -->
@@ -62,13 +85,13 @@
         <div class="card-box info-card">
             <h2>¿Por qué nos importa tu unión?</h2>
             <hr class="divider">
-            
+
             <p>
                 Tu unión con nosotros es importante para aumentar la red de maestros y poder llegar a más clientes.
             </p>
 
             <p>
-                En estos momentos tenemos un total de <strong>20 maestros</strong> en tu zona.
+                En estos momentos tenemos un total de <strong>{{ total_maestros|default:20 }} maestros</strong> en tu zona.
             </p>
 
             <p class="highlight-text">

@@ -1,8 +1,13 @@
 {% extends 'accounts/dashboard_base.html' %}
+{% load static %}
 
 {% block title %}Panel del cliente · AlTiro{% endblock %}
 
 {% block role_name %}Cliente{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/cliente.css' %}">
+{% endblock %}
 
 {% block navigation %}
 <nav>
@@ -114,7 +119,7 @@
                     <div class="masters-list">
                         <div class="pfp">
                             <img src=
-                            {%if m.foto == none %} 
+                            {%if m.foto == None %} 
                             "https://i.pinimg.com/736x/c2/65/20/c26520f649ac37dbda7d7bd40f3e040e.jpg"
                             {% else %}
                             "{{ m.foto.url }}" alt="Foto de {{ m.nombre }}" 

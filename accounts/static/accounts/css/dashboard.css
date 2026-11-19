@@ -576,16 +576,7 @@ small {
     }
 }
 
-.masters-container {
-    background-color: #ffffff;
-    color: #1a202c;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 15px;
-}
+
 
 .master-icon {
     width: 60px;
@@ -608,6 +599,7 @@ small {
 }
 
 .masters-list {
+    background-color: white;
   display: flex;
   flex-direction: grid;
   gap: 16px;
@@ -696,4 +688,128 @@ small {
     font-family: Inter, Segoe UI, Arial, sans-serif;
     font-size: 110%;
     color: #1769e0;
+}
+
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.masters-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 15px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px #1720330b;
+}
+
+.master-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 16px 20px;
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: #ffffff;
+}
+
+.master-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+}
+
+.master-info h2,
+.master-info p,
+.master-details p {
+    margin: 0;
+}
+
+.master-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 220px;
+}
+
+.master-details p {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    white-space: nowrap;
+}
+
+.master-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.filter-bar a {
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #172033;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.filter-bar a:hover {
+    background: #eaf2ff;
+    color: #1769e0;
+    border-color: #b7d2ff;
+}
+
+.filter-bar a.filter-btn.active {
+    background-color: #eaf2ff;
+    color: #1769e0;
+    border-color: #1769e0;
+    font-weight: 700;
+}
+
+.master-actions form {
+    margin: 0;
+}
+
+.btn-aprove {
+    background-color: #38a169; /* Verde */
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.btn-reject {
+    background-color: #e53e3e; /* Rojo */
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.btn-suspend {
+    background-color: #ddb120; /* Naranja */
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
 }

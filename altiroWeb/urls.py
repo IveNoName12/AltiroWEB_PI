@@ -30,6 +30,12 @@ urlpatterns = [
     path('', views.home, name='home'),
     path('dashboard/', accounts_views.dashboard, name='dashboard'),
     path('dashboard/buscar-maestros/', accounts_views.dashboard_buscarMaestros, name='dashboard_buscar_maestros'),
+    path('dashboard/curaduria/', accounts_views.admin_curaduria, name='admin_curaduria'),
+    path(
+        "moderacion/maestros/<int:maestro_id>/<str:accion>/",
+        accounts_views.cambiar_estado_maestro,
+        name="cambiar_estado_maestro",
+    ),
 
     path('register/', login_views.register, name='register'),
     path('login/', login_views.login_view, name='login'),

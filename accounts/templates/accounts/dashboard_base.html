@@ -8,6 +8,8 @@
     {% block title %}Panel AlTiro{% endblock %}
   </title>
   <link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+  {% block style %}
+  {% endblock %}
 </head>
 
 <body>
@@ -26,7 +28,10 @@
     <aside class="sidebar">
       <p class="eyebrow">Panel de trabajo</p>
       <h2>{% block role_name %}{% endblock %}</h2>
+      <nav>
       {% block navigation %}{% endblock %}
+      <a href="#auditoria">Configuracion</a>
+      </nav>
     </aside>
     <section class="content">
       {% block content %}{% endblock %}

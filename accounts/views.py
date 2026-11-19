@@ -1,63 +1,188 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
 from accounts.models import Usuario
 from audit.models import EventoAuditoria
 from catalog.models import Servicio
 from masters.models import PerfilMaestro
 from requests.models import Cotizacion, Orden, Solicitud
-from masters.models import PerfilMaestro, Licencia
 
 
 def _rol(request):
-    try:
-        return request.user.perfil_altiro.rol
-    except Usuario.DoesNotExist as exc:
-        raise PermissionDenied("La cuenta no tiene un rol configurado.") from exc
+  try:
+    rol = request.user.perfil_altiro.rol
+  except Exception as exc:
+    raise PermissionDenied("La cuenta no tiene un rol configurado.") from exc
+
+  # Si el usuario no es moderador y tiene un perfil de maestro aprobado y activo,
+  # pasa a tener el rol MAESTRO para ver su portal correspondiente.
+  if rol not in (
+      getattr(Usuario.Rol, "MODERADOR", None),
+      getattr(Usuario.Rol, "ADMIN", None),
+  ):
+    tiene_maestro_aprobado = PerfilMaestro.objects.filter(
+        usuario=request.user,
+        estado_curaduria=PerfilMaestro.Estado.APROBADO,
+        activo=True,
+    ).exists()
+    if tiene_maestro_aprobado:
+      return Usuario.Rol.MAESTRO
+
+  return rol
+
+
+def _requiere_moderador(request):
+  rol = _rol(request)
+  if rol in (Usuario.Rol.CLIENTE, Usuario.Rol.MAESTRO):
+    raise PermissionDenied("No tienes permisos para acceder a este panel.")
+  return rol
+
+
+def _redireccion_misma_pagina(request, fallback="admin_curaduria"):
+  return redirect(request.META.get("HTTP_REFERER") or fallback)
+
 
 @login_required
 def dashboard(request):
-    rol = _rol(request)
-    context = {"rol": rol, "usuario": request.user}
-    if rol == Usuario.Rol.CLIENTE:
-        context.update({
-            "solicitudes": Solicitud.objects.filter(cliente=request.user).order_by("-creada_en")[:5],
-            "ordenes": Orden.objects.filter(cliente=request.user).order_by("-creada_en")[:5],
-            "cotizaciones": Cotizacion.objects.filter(solicitud__cliente=request.user, estado=Cotizacion.Estado.PENDIENTE).count(),
-        })
-        template = "accounts/dashboard_cliente.html"
-    elif rol == Usuario.Rol.MAESTRO:
-        perfil = getattr(request.user, "perfil_maestro", None)
-        context.update({
-            "perfil": perfil,
-            "cotizaciones": Cotizacion.objects.filter(maestro=perfil).order_by("-creada_en")[:5] if perfil else [],
-            "ordenes": Orden.objects.filter(maestro=perfil).order_by("-creada_en")[:5] if perfil else [],
-            "bloques": perfil.bloques.filter(reservado=False).count() if perfil else 0,
-        })
-        template = "accounts/dashboard_maestro.html"
-    else:
-        context.update({
-            "pendientes": PerfilMaestro.objects.filter(estado_curaduria=PerfilMaestro.Estado.PENDIENTE).count(),
-            "maestros": PerfilMaestro.objects.count(),
-            "servicios": Servicio.objects.filter(activo=True).count(),
-            "eventos": EventoAuditoria.objects.count(),
-        })
-        template = "accounts/dashboard_moderador.html"
-    return render(request, template, context)
+  rol = _rol(request)
+  context = {"rol": rol, "usuario": request.user}
+
+  if rol == Usuario.Rol.CLIENTE:
+    context.update(
+      {
+        "solicitudes": Solicitud.objects.filter(cliente=request.user)
+        .order_by("-creada_en")[:5],
+        "ordenes": Orden.objects.filter(cliente=request.user)
+        .order_by("-creada_en")[:5],
+        "cotizaciones": Cotizacion.objects.filter(
+          solicitud__cliente=request.user,
+          estado=Cotizacion.Estado.PENDIENTE,
+        ).count(),
+      }
+    )
+    template = "accounts/dashboard_cliente.html"
+  elif rol == Usuario.Rol.MAESTRO:
+    perfil = getattr(request.user, "perfil_maestro", None)
+    context.update(
+      {
+        "perfil": perfil,
+        "cotizaciones": (
+          Cotizacion.objects.filter(maestro=perfil).order_by("-creada_en")[:5]
+          if perfil
+          else []
+        ),
+        "ordenes": (
+          Orden.objects.filter(maestro=perfil).order_by("-creada_en")[:5]
+          if perfil
+          else []
+        ),
+        "bloques": perfil.bloques.filter(reservado=False).count() if perfil else 0,
+      }
+    )
+    template = "accounts/dashboard_maestro.html"
+  else:
+    context.update(
+      {
+        "pendientes": PerfilMaestro.objects.filter(
+          estado_curaduria=PerfilMaestro.Estado.PENDIENTE
+        ).count(),
+        "maestros": PerfilMaestro.objects.count(),
+        "servicios": Servicio.objects.filter(activo=True).count(),
+        "eventos": EventoAuditoria.objects.count(),
+      }
+    )
+    template = "accounts/dashboard_moderador.html"
+
+  return render(request, template, context)
+
 
 @login_required
 def dashboard_buscarMaestros(request):
   rol = _rol(request)
-
-  # Filtramos los maestros que quieres mostrar en el portal
   maestros = PerfilMaestro.objects.filter(
-      activo=True, estado_curaduria=PerfilMaestro.Estado.APROBADO
+    activo=True,
+    estado_curaduria=PerfilMaestro.Estado.APROBADO,
   )
+  context = {
+    "rol": rol,
+    "usuario": request.user,
+    "maestros": maestros,
+  }
+  return render(request, "accounts/dashboard_buscarMastery.html", context)
+
+
+@login_required
+def admin_curaduria(request):
+  rol = _requiere_moderador(request)
+  estado_filtro = request.GET.get("estado", PerfilMaestro.Estado.PENDIENTE)
+  perfiles = PerfilMaestro.objects.select_related("usuario").prefetch_related(
+    "licencias"
+  )
+  pendientes = PerfilMaestro.objects.filter(
+    estado_curaduria__iexact="pendiente"
+    )
+  aprobados = PerfilMaestro.objects.filter(estado_curaduria__iexact="aprobado")
+  rechazados = PerfilMaestro.objects.filter(
+    estado_curaduria__iexact="rechazado"
+    )
+  suspendidos = PerfilMaestro.objects.filter(
+    estado_curaduria__iexact="suspendido"
+)
+
+  if estado_filtro in PerfilMaestro.Estado.values:
+    perfiles = perfiles.filter(estado_curaduria=estado_filtro)
 
   context = {
-      "rol": rol,
-      "usuario": request.user,
-      "maestros": maestros,  # <- Agregamos los maestros al contexto del portal
+    "rol": rol,
+    "usuario": request.user,
+    "perfiles": perfiles.order_by("-creado_en"),
+    "estado_filtro": estado_filtro,
+    "pendientes": pendientes,
+    "aprobados": aprobados,
+    "rechazados": rechazados,
+    "suspendidos": suspendidos,
   }
-  template = "accounts/dashboard_buscarMastery.html"
-  return render(request, template, context)
+  return render(request, "accounts/moder_curaduria.html", context)
+
+
+@login_required
+@require_POST
+def cambiar_estado_maestro(request, maestro_id, accion):
+  rol = _requiere_moderador(request)
+  perfil = get_object_or_404(PerfilMaestro, pk=maestro_id)
+
+  accion = accion.lower()
+
+  if accion == "aprobar":
+    perfil.estado_curaduria = PerfilMaestro.Estado.APROBADO
+    perfil.activo = True
+    perfil.save(update_fields=["estado_curaduria", "activo"])
+
+    messages.success(request, "Maestro aprobado.")
+
+
+  elif accion == "rechazar":
+    perfil.estado_curaduria = PerfilMaestro.Estado.RECHAZADO
+    perfil.activo = False
+    perfil.save(update_fields=["estado_curaduria", "activo"])
+    messages.info(request, "Postulación rechazada.")
+
+  elif accion == "suspender":
+    perfil.estado_curaduria = PerfilMaestro.Estado.SUSPENDIDO
+    perfil.activo = False
+    perfil.save(update_fields=["estado_curaduria", "activo"])
+    messages.warning(request, "Maestro suspendido.")
+
+  elif accion == "eliminar":
+    perfil.delete()
+    messages.success(
+        request, "Postulación eliminada definitivamente de la base de datos."
+    )
+
+  else:
+    messages.error(request, "Acción no válida.")
+
+  return _redireccion_misma_pagina(request)
