@@ -4,7 +4,8 @@
 
 body {
     margin: 0;
-    background: #f5f7fb;
+    background: #e8e8e8;
+    background: linear-gradient(180deg,rgb(255, 255, 255) 0%, rgb(243, 243, 243) 57%, rgba(7, 33, 204, 0.651) 100%);
     color: #172033;
     font: 15px Inter, Segoe UI, Arial, sans-serif;
 }
@@ -35,17 +36,6 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 12px 24px;
-}
-
-.brand {
-    font-size: 28px;
-    font-weight: 800;
-    color: #1769e0;
-    text-decoration: none;
-}
-
-.session {
-    color: #657189;
 }
 
 .btn-logout {
@@ -249,11 +239,7 @@ small {
         padding: 0 5%;
     }
 
-    .session {
-        font-size: 12px;
-    }
 }
-
 
 .main-container {
     max-width: 1140px;
@@ -261,17 +247,6 @@ small {
     
     flex: 1;
     width: 100%;
-}
-
-.breadcrumbs {
-    font-size: 13px;
-    color: #718096;
-    margin-bottom: 24px;
-}
-
-.breadcrumbs a {
-    color: #718096;
-    text-decoration: none;
 }
 
 .content-layout {
@@ -448,99 +423,19 @@ small {
     white-space: nowrap;
 }
 
-/* Pie */
-.features-footer {
-    margin-top: auto;
-    padding: 24px 20px;
-    background-color: #ebf8ff;
-    border-top: 1px solid #bee3f8;
-}
-
-.features-container {
-    max-width: 1140px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 20px;
-}
-
-.feature-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-}
-
-.check-icon {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: 2px;
-    background-color: #007bff;
-    color: #fff;
-    border-radius: 50%;
-    font-size: 11px;
-    font-weight: bold;
-}
-
-.feature-item strong {
-    display: block;
-    margin-bottom: 2px;
-    color: #1a202c;
-    font-size: 13px;
-}
-
-.feature-item p {
-    color: #718096;
-    font-size: 12px;
-    line-height: 1.3;
-}
-
 /* Moviles */
 @media (max-width: 768px) {
-    .nav-container {
-        flex-direction: column;
-        gap: 12px;
-        text-align: center;
-    }
-
-    .nav-links {
-        display: flex;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-
-    .nav-links a {
-        margin: 0 6px;
-        font-size: 12px;
-    }
-
     .auth-buttons {
         width: 100%;
         justify-content: center;
         gap: 8px;
     }
 
-    .sub-nav {
-        justify-content: flex-start;
-        padding: 8px 16px;
-    }
-
     .main-container {
         padding: 16px 12px 40px;
     }
 
-    .content-layout {
-        flex-direction: column;
-        gap: 20px;
-    }
-
     .sidebar-filters {
-        width: 100%;
-        max-width: 100%;
         padding: 16px;
     }
 
@@ -570,10 +465,6 @@ small {
         padding: 12px;
     }
 
-    .features-container {
-        grid-template-columns: 1fr;
-        gap: 16px;
-    }
 }
 
 .masters-container {
@@ -581,96 +472,90 @@ small {
     color: #1a202c;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     padding: 15px;
 }
 
 .master-icon {
-    width: 60px;
-    height: 60px;
+    width: 90px;
+    height: 90px;
     border-radius: 50%;
     object-fit: cover;
 }
 
-.master-icon {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.pfp{
+.pfp {
     display: flex;
-    flex-direction: column;
     align-items: center;
+    justify-content: center;
 }
 
 .masters-list {
-  display: flex;
-  flex-direction: grid;
-  gap: 16px;
-  margin: 1px;
-  padding: 15px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 4px 14px #1720330b;
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+    margin: 0;
+    padding: 16px 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px #1720330b;
 }
 
-.master-card{
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 2px;
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 12px;
-}
-
-.master-details{
-  display: flex;
-  flex-direction: column;
-  margin-right: 5%; /* Alinea este bloque a la derecha */
-  gap: 4px;
-  text-align: left;  /* Alinea los textos al borde derecho */
-
-}
-
-.meta-row {
-  display: flex;
-  justify-content: space-between; /* Etiqueta a la izquierda, valor a la derecha */
-  gap: 12px;
-}
-
-.meta-label {
-  color: #64748b;
-  white-space: nowrap;
-}
-
-.meta-value {
-  font-weight: 500;
-  text-align: right;
-  white-space: nowrap; /* Evita que 'Carpintero' o 'Electricista SEC' se partan feo */
+.master-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
 }
 
 .master-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-right: 200px; /* Alinea este bloque a la izquierda */
-
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
 }
-.master-card h3 {
+
+.master-info h2,
+.master-info p {
     margin: 0;
-    font-size: 16px;
-    font-weight: 600;
+}
+
+.master-info h2 {
+    font-size: 22px;
     color: #1a202c;
 }
 
-.master-card p {
+.master-info p {
     font-size: 14px;
     color: #4a5568;
+}
+
+.master-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.meta-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.meta-label {
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.meta-value {
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
 }
 
 .masters-container p {
@@ -699,116 +584,54 @@ small {
 }
 
 
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
+@media (max-width: 980px) {
+    .content-layout {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .sidebar-filters {
+        width: 100%;
+    }
+
+    .results-container {
+        min-width: 0;
+    }
 }
 
+@media (max-width: 640px) {
+    .masters-container {
+        padding: 10px;
+    }
 
+    .masters-list {
+        grid-template-columns: 48px minmax(0, 1fr);
+        align-items: start;
+        gap: 12px;
+        padding: 12px;
+    }
 
-.master-card {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    padding: 16px 20px;
-    width: 100%;
+    .master-icon {
+        width: 48px;
+        height: 48px;
+    }
 
-    background-color: #ffffff;
-}
+    .master-card {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
 
-.master-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-    min-width: 0;
-}
+    .master-details {
+        width: 100%;
+    }
 
-.master-info h2,
-.master-info p,
-.master-details p {
-    margin: 0;
-}
+    .meta-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+    }
 
-.master-details {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 220px;
-}
-
-.master-details p {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    white-space: nowrap;
-}
-
-.master-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.filter-bar {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 18px;
-    flex-wrap: wrap;
-}
-
-.filter-bar a {
-    padding: 8px 14px;
-    border-radius: 8px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    color: #172033;
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 14px;
-}
-
-.filter-bar a:hover {
-    background: #eaf2ff;
-    color: #1769e0;
-    border-color: #b7d2ff;
-}
-
-.filter-bar a.filter-btn.active {
-    background-color: #eaf2ff;
-    color: #1769e0;
-    border-color: #1769e0;
-    font-weight: 700;
-}
-
-.master-actions form {
-    margin: 0;
-}
-
-.btn-aprove {
-    background-color: #38a169; /* Verde */
-    color: white;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.btn-reject {
-    background-color: #e53e3e; /* Rojo */
-    color: white;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.btn-suspend {
-    background-color: #ddb120; /* Naranja */
-    color: white;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
+    .meta-value {
+        text-align: right;
+    }
 }

@@ -1,4 +1,5 @@
 {% extends 'accounts/dashboard_base.html' %}
+{% load static %}
 
 {% block title %}
     Panel del moderador · AlTiro
@@ -6,6 +7,10 @@
 
 {% block role_name %}
     Moderador
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
 {% endblock %}
 
 {% block navigation %}
