@@ -612,25 +612,54 @@ small {
   flex-direction: grid;
   gap: 16px;
   margin: 1px;
-  padding: 24px;
+  padding: 15px;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   box-shadow: 0 4px 14px #1720330b;
 }
 
-.master-card {
+.master-card{
   display: flex;
   align-items: center;
-  justify-content: space-between; /* Ícono a la izquierda, datos a la derecha */
   gap: 24px;
-  padding: 20px;
-  margin-left: auto;
+  padding: 2px;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+}
+
+.master-details{
+  display: flex;
+  flex-direction: column;
+  margin-right: 5%; /* Alinea este bloque a la derecha */
+  gap: 4px;
+  text-align: left;  /* Alinea los textos al borde derecho */
+
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between; /* Etiqueta a la izquierda, valor a la derecha */
+  gap: 12px;
+}
+
+.meta-label {
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.meta-value {
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap; /* Evita que 'Carpintero' o 'Electricista SEC' se partan feo */
 }
 
 .master-info {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-right: 200px; /* Alinea este bloque a la izquierda */
+
 }
 .master-card h3 {
     margin: 0;

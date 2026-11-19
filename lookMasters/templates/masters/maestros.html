@@ -118,26 +118,38 @@
                 {% else %}
                 
                 <div class= "masters-container">
+                    {% for m in maestros %}
                     <div class="masters-list">
-                        {% for maestro in maestros %}
                         <div class="pfp">
                             <img src=
-                            {%if maestro.foto == none %} 
+                            {%if m.foto == none %} 
                             "https://i.pinimg.com/736x/c2/65/20/c26520f649ac37dbda7d7bd40f3e040e.jpg"
                             {% else %}
-                            "{{ maestro.foto.url }}" alt="Foto de {{ maestro.nombre }}" {% endif %} class="master-icon">
+                            "{{ m.foto.url }}" alt="Foto de {{ m.nombre }}" 
+                            {% endif %} class="master-icon">
                         </div>
                         <div class="master-card">
                             <div class="master-info">
-                                <h3>{{ maestro.nombre }}</h3>
-                                <p>Especialidad: {{ maestro.especialidad }}</p>
-                                <p>Región: {{ maestro.region }}</p>
-                                <p>Evaluación: {{ maestro.evaluacion }} estrellas</p>
+                                <h2>{{ m.usuario }}</h2>
+                                <p>{{ m.descripcion }}</p>
+                            </div>
+                            <div class="master-details">
+                                <div class="meta-row">
+                                    <span class="meta-label">Especialidad:</span>
+                                    <span class="meta-value">{{ m.especialidad }}</span>
+                                </div>
+                                <div class="meta-row">
+                                    <span class="meta-label">Región:</span>
+                                    <span class="meta-value">{{ m.region }}</span>
+                                </div>
+                                <div class="meta-row">
+                                    <span class="meta-label">Evaluación:</span>
+                                </div>
                             </div>
                         </div>
-                        {% endfor %}
-                    {% endif %}
                     </div>
+                    {% endfor %}
+                    {% endif %}
                 </div>
             </section>
 
