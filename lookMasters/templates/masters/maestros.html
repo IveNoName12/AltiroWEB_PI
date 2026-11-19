@@ -80,11 +80,13 @@
             <section class="results-container">
                 <header class="results-header">
                     <h1>Maestros en todo Chile</h1>
-                    <span class="results-count">0 maestros disponibles</span>
+                    <span class="results-count">{{ maestros.count }} {% if maestros.count == 1 %} maestro disponible {% else %} maestros disponibles {% endif %}</span>
                 </header>
 
                 <!-- Estado Vacío (Sin resultados) -->
+                {% if maestros.count == 0 %}
                 <div class="empty-state-card">
+                    
                     <h2>Todavía no hay maestros en todo Chile</h2>
                     <p class="empty-description">
                         Estamos partiendo comuna por comuna. Déjanos tu correo y te avisamos apenas haya alguien — así sabemos también dónde nos falta gente[cite: 2].
@@ -111,6 +113,30 @@
                                 </div>
                             </div>
                         </form>
+                    </div>
+
+                {% else %}
+                
+                <div class= "masters-container">
+                    <div class="masters-list">
+                        {% for maestro in maestros %}
+                        <div class="pfp">
+                            <img src=
+                            {%if maestro.foto == none %} 
+                            "https://i.pinimg.com/736x/c2/65/20/c26520f649ac37dbda7d7bd40f3e040e.jpg"
+                            {% else %}
+                            "{{ maestro.foto.url }}" alt="Foto de {{ maestro.nombre }}" {% endif %} class="master-icon">
+                        </div>
+                        <div class="master-card">
+                            <div class="master-info">
+                                <h3>{{ maestro.nombre }}</h3>
+                                <p>Especialidad: {{ maestro.especialidad }}</p>
+                                <p>Región: {{ maestro.region }}</p>
+                                <p>Evaluación: {{ maestro.evaluacion }} estrellas</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
                     </div>
                 </div>
             </section>

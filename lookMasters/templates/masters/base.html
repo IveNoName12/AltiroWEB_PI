@@ -14,8 +14,8 @@
     <header class="navbar">
         <div class="nav-container">
             <a href="/" class="logo-link">
-    <img src="{% static 'core/assets/logo.png' %}" alt="Inicio" class="logo-img">
-</a>
+                <img src="{% static 'core/assets/logo.png' %}" alt="Inicio" class="logo-img">
+            </a>
             <nav class="nav-links">
                 {% if user.is_authenticated %}
                     <a href="/dashboard">Mi panel</a>
@@ -26,11 +26,13 @@
                     <a href="/about">Cómo funciona</a>
                     <a href="/ofrecerServicios">Ofrecer mis servicios</a>
                 {% endif %}
+
             </nav>
             <div class="auth-buttons">
                 {% if user.is_authenticated %}
                     <span>Bienvenido, {{ user.first_name }}!</span>
-                    <a href="/logout" class="btn-logout">Cerrar sesión</a>
+                    <img src="https://i.pinimg.com/736x/c2/65/20/c26520f649ac37dbda7d7bd40f3e040e.jpg" alt="Usuario" class="user-icon">
+                    <a href="/logout" class="btn-logout">⏻</a>
                 {% else %}
                     <a href="/login" class="btn-login">Iniciar sesión</a>
                     <a href="/register" class="btn-signup">Crear cuenta</a>

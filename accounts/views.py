@@ -6,6 +6,7 @@ from audit.models import EventoAuditoria
 from catalog.models import Servicio
 from masters.models import PerfilMaestro
 from requests.models import Cotizacion, Orden, Solicitud
+from masters.models import PerfilMaestro, Licencia
 
 
 def _rol(request):
@@ -46,7 +47,17 @@ def dashboard(request):
 
 @login_required
 def dashboard_buscarMaestros(request):
-    rol = _rol(request)
-    context = {"rol": rol, "usuario": request.user}
-    template = "accounts/dashboard_buscarMastery.html"
-    return render(request, template, context)
+  rol = _rol(request)
+
+  # Filtramos los maestros que quieres mostrar en el portal
+  maestros = PerfilMaestro.objects.filter(
+      activo=True, estado_curaduria=PerfilMaestro.Estado.APROBADO
+  )
+
+  context = {
+      "rol": rol,
+      "usuario": request.user,
+      "maestros": maestros,  # <- Agregamos los maestros al contexto del portal
+  }
+  template = "accounts/dashboard_buscarMastery.html"
+  return render(request, template, context)

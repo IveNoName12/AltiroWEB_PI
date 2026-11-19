@@ -1081,5 +1081,12 @@ body {
 .btn-logout {
     color: #e74c3c;
     text-decoration: none;
-    font-size: 0.9em;
+    font-size: 21px;
+}
+
+.user-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
 }

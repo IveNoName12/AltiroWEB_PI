@@ -64,11 +64,6 @@ body {
     color: #1a202c;
 }
 
-.auth-buttons {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
 
 .btn-lang {
     background: none;
@@ -99,6 +94,13 @@ body {
     background-color: #0069d9;
 }
 
+.user-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 /* Sub-navegación */
 .sub-nav {
     background-color: #222222;
@@ -123,7 +125,7 @@ body {
 /* Sección Hero */
 .hero-section {
     position: relative;
-    background-image: url('https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=1200&auto=format&fit=crop'); /* Imagen representativa de fondo */
+    background-image: url('https://images.unsplash.com/photo-1595844730298-b960ff98fee0?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D'); /* Imagen representativa de fondo */
     background-size: cover;
     background-position: center;
     padding: 60px 20px 100px;
@@ -479,5 +481,5 @@ body {
 .btn-logout {
     color: #e74c3c;
     text-decoration: none;
-    font-size: 0.9em;
+    font-size: 21px;
 }
