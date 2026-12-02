@@ -1,8 +1,11 @@
+import mimetypes
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.http import FileResponse, Http404
 
 from accounts.models import Usuario
 from audit.models import EventoAuditoria
@@ -106,10 +109,12 @@ def dashboard_buscarMaestros(request):
     activo=True,
     estado_curaduria=PerfilMaestro.Estado.APROBADO,
   )
+  
   context = {
     "rol": rol,
     "usuario": request.user,
     "maestros": maestros,
+    
   }
   return render(request, "accounts/dashboard_buscarMastery.html", context)
 
@@ -185,4 +190,43 @@ def cambiar_estado_maestro(request, maestro_id, accion):
   else:
     messages.error(request, "Acción no válida.")
 
-  return _redireccion_misma_pagina(request)
+  return render(request, "accounts/moder_curaduria.html", {
+      "rol": rol,
+      "usuario": request.user,
+      "perfiles": PerfilMaestro.objects.select_related("usuario").prefetch_related(
+          "licencias"
+      ).order_by("-creado_en")
+  })
+
+
+@login_required
+def detalle_postulante(request, maestro_id):
+  _requiere_moderador(request)
+  perfil = get_object_or_404(
+      PerfilMaestro.objects.select_related("usuario").prefetch_related(
+          "licencias"
+      ),
+      pk=maestro_id,
+  )
+  estado_filtro = request.GET.get("estado", PerfilMaestro.Estado)
+  context = {
+      "rol": _rol(request),
+      "usuario": request.user,
+      "perfil": perfil,
+      "estado_filtro": estado_filtro,
+  }
+  return render(request, "accounts/detalle_postulante.html", context)
+
+@login_required
+def ver_carnet_maestro(request, maestro_id):
+  _requiere_moderador(request)
+  perfil = get_object_or_404(PerfilMaestro, pk=maestro_id)
+
+  if not perfil.foto_carnet:
+    raise Http404("El postulante no tiene foto de carné registrada.")
+
+  content_type, _ = mimetypes.guess_type(perfil.foto_carnet.name)
+  return FileResponse(
+      perfil.foto_carnet.open("rb"),
+      content_type=content_type or "application/octet-stream",
+  )

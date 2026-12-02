@@ -457,10 +457,125 @@ body {
     color: #1a202c;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
-    padding: 24px;
+    padding: 20px;
+}
+
+.masters-list {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 20px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px #1720330b;
+    overflow: hidden; /* Evita que cualquier contenido se salga de los bordes */
+}
+
+.pfp {
+    flex-shrink: 0;
+}
+
+.master-icon {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+.master-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex: 1;
+    min-width: 0; /* Clave para que el texto largo no rompa el flex */
+}
+
+.master-info {
+    flex: 1;
+    min-width: 0; /* Clave para que la descripción se ajuste y haga salto de línea */
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.master-info h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a202c;
+    overflow-wrap: anywhere;
+}
+
+.master-info p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #4a5568;
+    overflow-wrap: anywhere; /* Evita que correos o textos largos desborden */
+}
+
+.master-details {
+    flex-shrink: 0; /* Mantiene los detalles firmes sin que la descripción los empuje */
+    width: 240px;
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.meta-label {
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.meta-value {
+    font-weight: 600;
+    color: #1a202c;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+    .master-card {
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .master-details {
+        width: 100%;
+        margin-left: 0;
+        padding-top: 10px;
+        border-top: 1px solid #edf2f7;
+    }
+}
+
+@media (max-width: 600px) {
+    .masters-list {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+.logout-icon {
+    height: 25px;       /* Ajusta la altura deseada para tu encabezado */
+    width: auto;        /* Mantiene la proporción original de la imagen */
+    object-fit: contain;
+    transition: opacity 0.2s ease;
+    margin-left: 10px;
 }
 
 .user-icon {
@@ -486,72 +601,4 @@ body {
     height: 100px;
     border-radius: 50%;
     object-fit: cover;
-}
-
-.masters-list {
-  display: flex;
-  flex-direction: grid;
-  gap: 16px;
-  margin: 1px;
-  padding: 15px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 4px 14px #1720330b;
-}
-
-.master-card{
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 2px;
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 12px;
-}
-
-.master-details{
-  display: flex;
-  flex-direction: column;
-  margin-right: 5%; /* Alinea este bloque a la derecha */
-  gap: 4px;
-  text-align: left;  /* Alinea los textos al borde derecho */
-
-}
-
-.meta-row {
-  display: flex;
-  justify-content: space-between; /* Etiqueta a la izquierda, valor a la derecha */
-  gap: 12px;
-}
-
-.meta-label {
-  color: #64748b;
-  white-space: nowrap;
-}
-
-.meta-value {
-  font-weight: 500;
-  text-align: right;
-  white-space: nowrap; /* Evita que 'Carpintero' o 'Electricista SEC' se partan feo */
-}
-
-.master-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-right: 200px; /* Alinea este bloque a la izquierda */
-
-}
-
-
-.master-card h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    color: #1a202c;
-}
-
-.master-card p {
-    font-size: 14px;
-    color: #4a5568;
 }

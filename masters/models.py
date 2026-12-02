@@ -13,6 +13,7 @@ class PerfilMaestro(models.Model):
     especialidad = models.CharField(max_length=120)
     descripcion = models.TextField(blank=True)
     tarifa_base = models.DecimalField(max_digits=10, decimal_places=0, validators=[MinValueValidator(0)])
+    foto_carnet = models.ImageField(upload_to="private/carnets/", null=True, blank=True)
     estado_curaduria = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
     activo = models.BooleanField(default=True)
     creado_en = models.DateTimeField(auto_now_add=True)

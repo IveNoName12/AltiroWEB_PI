@@ -31,8 +31,10 @@
             <div class="auth-buttons">
                 {% if user.is_authenticated %}
                     <span>Bienvenido, {{ user.first_name }}!</span>
-                    <img src="https://i.pinimg.com/736x/c2/65/20/c26520f649ac37dbda7d7bd40f3e040e.jpg" alt="Usuario" class="user-icon">
-                    <a href="/logout" class="btn-logout">⏻</a>
+                    <img src="https://i.pinimg.com/736x/c2/65/20/c26520f649ac37dbda7d7bd40f3e040e.jpg" alt="Usuario" class="user-icon"></img>
+                    <a href="{% url 'logout' %}" class="btn-logout">
+                        <img src="{% static 'core/assets/logout.png' %}" alt="logout" class="logout-icon"></img>
+                    </a>
                 {% else %}
                     <a href="/login" class="btn-login">Iniciar sesión</a>
                     <a href="/register" class="btn-signup">Crear cuenta</a>

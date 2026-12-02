@@ -483,3 +483,11 @@ body {
     text-decoration: none;
     font-size: 21px;
 }
+
+.logout-icon {
+    height: 25px;       /* Ajusta la altura deseada para tu encabezado */
+    width: auto;        /* Mantiene la proporción original de la imagen */
+    object-fit: contain;
+    transition: opacity 0.2s ease;
+    margin-left: 10px;
+}

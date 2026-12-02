@@ -44,6 +44,14 @@ body {
     font-size: 1.5em;
 }
 
+.logout-icon {
+    height: 25px;       /* Ajusta la altura deseada para tu encabezado */
+    width: auto;        /* Mantiene la proporción original de la imagen */
+    object-fit: contain;
+    transition: opacity 0.2s ease;
+    margin-left: 10px;
+}
+
 .layout {
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
@@ -634,4 +642,24 @@ small {
     .meta-value {
         text-align: right;
     }
+}
+
+.settings-icon {
+    height: 20px;       /* Ajusta la altura deseada para tu encabezado */
+    width: auto;        /* Mantiene la proporción original de la imagen */
+    object-fit: contain;
+    transition: opacity 0.2s ease;
+
+}
+
+.bckground-img {
+    opacity: 0.2; /* Ajusta la opacidad según tus necesidades */
+    position: absolute;
+    align-items: right;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -1; /* Asegura que la imagen esté detrás del contenido */
 }

@@ -19,7 +19,9 @@
     <div class="auth-buttons">
       <span>{{ user.first_name }} {{ user.last_name }} | </span>
       <img src="https://i.pinimg.com/736x/c2/65/20/c26520f649ac37dbda7d7bd40f3e040e.jpg" alt="Usuario" class="user-icon">
-      <a href="{% url 'logout' %}" class="btn-logout">⏻</a>
+      <a href="{% url 'logout' %}" class="btn-logout">
+        <img src="{% static 'core/assets/logout.png' %}" alt="logout" class="logout-icon">
+      </a>
     </div>
   </header>
 
@@ -29,10 +31,11 @@
       <h2>{% block role_name %}{% endblock %}</h2>
       <nav>
       {% block navigation %}{% endblock %}
-      <a href="#auditoria">Configuracion</a>
+      <a href="#settings"><img src="{% static 'accounts/assets/settings.png' %}" alt="engranaje" class="settings-icon"></a>
       </nav>
     </aside>
     <section class="content">
+      <img src="{% static 'accounts/assets/fondo.png' %}" alt="background" class="bckground-img">
       {% block content %}{% endblock %}
     </section>
   </main>

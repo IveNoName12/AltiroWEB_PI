@@ -1,0 +1,129 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Panel del moderador · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    Moderador
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block navigation %}
+
+    <a href="{% url 'dashboard' %}">Resumen</a>
+    <a class="active" href="{% url 'admin_curaduria' %}">Validar maestros</a>
+    <a href="#catalogo">Catálogo</a>
+    <a href="#auditoria">Auditoría</a>
+{% endblock %}
+
+{% block content %}
+<main class="detalle-page">
+    <header class="detalle-header">
+      <a class="btn-volver" href="{% url 'admin_curaduria' %}">← Volver a Validar maestros</a>
+      <p class="eyebrow">CONTROL DE LA PLATAFORMA</p>
+      <h1>Perfil del postulante</h1>
+    </header>
+
+    {% if messages %}
+      <section class="mensajes-lista">
+        {% for message in messages %}
+          <div class="mensaje-item">{{ message }}</div>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    <section class="detalle-grid">
+      <!-- Columna izquierda: datos y estado -->
+      <article class="tarjeta-perfil">
+        <div class="perfil-cabecera">
+          <div>
+            <h2>{{ perfil.usuario.get_full_name|default:perfil.usuario.username }}</h2>
+            <p class="correo-texto">{{ perfil.usuario.email }}</p>
+          </div>
+          <span class="badge-estado estado-{{ perfil.estado_curaduria }}">
+            {{ perfil.get_estado_curaduria_display }}
+          </span>
+        </div>
+
+        <dl class="datos-lista">
+          <div class="dato-fila">
+            <dt>Especialidad</dt>
+            <dd>{{ perfil.especialidad|default:"No especificada" }}</dd>
+          </div>
+          <div class="dato-fila">
+            <dt>Tarifa base</dt>
+            <dd>${{ perfil.tarifa_base }}</dd>
+          </div>
+          <div class="dato-fila">
+            <dt>Activo</dt>
+            <dd>{% if perfil.activo %}Sí{% else %}No{% endif %}</dd>
+          </div>
+          <div class="dato-fila">
+            <dt>Postulado en</dt>
+            <dd>{{ perfil.creado_en|date:"d/m/Y H:i" }}</dd>
+          </div>
+          <div class="dato-fila">
+            <dt>Descripción</dt>
+            <dd>{{ perfil.descripcion|default:"Sin descripción adicional." }}</dd>
+          </div>
+        </dl>
+
+        <!-- Acciones vía POST para evitar cambios accidentales por URL -->
+        <div class="acciones-postulante">
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-accion btn-aprobar">Aprobar</button>
+          </form>
+
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'suspender' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-accion btn-suspender">Suspender</button>
+          </form>
+
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'rechazar' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-accion btn-rechazar">Rechazar</button>
+          </form>
+
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-accion btn-rechazar">Eliminar</button>
+          </form>
+        </div>
+      </article>
+
+      <!-- Columna derecha: foto del carné -->
+      <aside class="tarjeta-carnet">
+        <h3>Foto de carné</h3>
+        <p class="ayuda-carnet">Verifica RUT, nombres y apellidos, y visibilidad del rostro.</p>
+
+        {% if perfil.foto_carnet %}
+          <div class="carnet-marco">
+            <img
+              src="{% url 'ver_carnet_maestro' perfil.pk %}"
+              alt="Foto de carné de {{ perfil.usuario.get_full_name|default:perfil.usuario.username }}"
+              class="carnet-imagen"
+            >
+          </div>
+          <a
+            class="enlace-completa"
+            href="{% url 'ver_carnet_maestro' perfil.pk %}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Abrir imagen a tamaño completo
+          </a>
+        {% else %}
+          <div class="carnet-vacio">
+            No se ha subido foto de carné para este postulante.
+          </div>
+        {% endif %}
+      </aside>
+    </section>
+  </main>
+{% endblock %}

@@ -35,6 +35,7 @@
 <div class="masters-container">
     <div class="masters-list">
         {% for m in perfiles %}
+        <a class="postulante-link" href="{% url 'detalle_postulante' m.pk %}">
             <div class="master-card">
                 <div class="pfp">
                     <img
@@ -46,63 +47,24 @@
 
                 <div class="master-info">
                     <h2>{{ m.usuario }}</h2>
-                    <p>{{ m.descripcion}}</p>
                 </div>
 
                 <div class="master-details">
-                    <p><strong>Especialidad:</strong> <span>{{ m.especialidad }}</span></p>
-                    <p><strong>Estado:</strong> <span>{{ m.get_estado_curaduria_display }}</span></p>
-                    <p><strong>Activo:</strong> <span>{% if m.activo %}Sí{% else %}No{% endif %}</span></p>
-                </div>
-
-                <div class="master-actions">
-                    {% if estado_filtro|lower == 'aprobado' %}
-                    <form method="post" action="{% url 'cambiar_estado_maestro' m.id 'suspender' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-suspend">Suspender</button>
-                    </form>
-                    <form method="post" action="{% url 'cambiar_estado_maestro' m.id 'rechazar' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-reject">Rechazar</button>
-                    </form>
-
-
-                    {% elif estado_filtro|lower == 'rechazado' %}
-                    <form method="post" action="{% url 'cambiar_estado_maestro' m.id 'aprobar' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-aprove">Aprobar</button>
-                    </form>
-
-                    <form method="post" action="{% url 'cambiar_estado_maestro' m.id 'eliminar' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-reject">Eliminar</button>
-                    </form>
-
-
-                    {% elif estado_filtro|lower == 'pendiente' %}
-                    <form method="post" action="{% url 'cambiar_estado_maestro' m.id 'aprobar' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-aprove">Aprobar</button>
-                    </form>
-
-                    <form method="post" action="{% url 'cambiar_estado_maestro' m.id 'eliminar' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-reject">Eliminar</button>
-                    </form>
-
-                    {% elif estado_filtro|lower == 'suspendido' %}
-                    <form method="post" action="{% url 'cambiar_estado_maestro' m.id 'aprobar' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-aprove">Aprobar</button>
-                    </form>
-
-                    <form method="post" action="{% url 'cambiar_estado_maestro' m.id 'eliminar' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-reject">Eliminar</button>
-                    </form>
-                    {% endif %}
+                    <div class="detail-row">
+                        <strong>Especialidad:</strong>
+                        <span>{{ m.especialidad|default:"—" }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <strong>Estado:</strong>
+                        <span>{{ m.get_estado_curaduria_display }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <strong>Activo:</strong>
+                        <span>{% if m.activo %}Sí{% else %}No{% endif %}</span>
+                    </div>
                 </div>
             </div>
+        </a>
         {% empty %}
             <p>No hay perfiles en este estado.</p>
         {% endfor %}
