@@ -1098,3 +1098,43 @@ body {
     transition: opacity 0.2s ease;
     margin-left: 10px;
 }
+
+.alert {
+    display:grid;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    margin: 8% auto;
+    padding: 8px 20px;
+    font-size: 24px;
+    font-weight: 1000;
+    color: #1546a7;
+
+}
+
+.mapache-img {
+    display: block;
+    margin: 20px auto 0;
+    max-width: 500px; /* O el tamaño que prefieras */
+    width: 60%;
+    height: auto;
+}
+
+.btn-mapache {
+    margin-top: 20px;
+    padding: 10px 20px;
+    border: 1px solid #007bff;
+    border-radius: 8px;
+    background: none;
+    text-decoration: none;
+    color: #ffffff;
+    background-color: #007bff;
+    font-weight: bold;
+}
+
+.btn-mapache:hover {
+    background-color: #ffffff;
+    color: #007bff;
+}

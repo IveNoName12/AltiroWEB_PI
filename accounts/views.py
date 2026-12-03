@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.http import FileResponse, Http404
 
@@ -51,7 +52,16 @@ def _redireccion_misma_pagina(request, fallback="admin_curaduria"):
 @login_required
 def dashboard(request):
   rol = _rol(request)
-  context = {"rol": rol, "usuario": request.user}
+
+  postulacion_pendiente = PerfilMaestro.objects.filter(
+      usuario=request.user,
+      estado_curaduria=PerfilMaestro.Estado.PENDIENTE,
+  ).exists()
+
+  context = {
+    "rol": rol,
+    "usuario": request.user,
+    "postulacion_pendiente": postulacion_pendiente}
 
   if rol == Usuario.Rol.CLIENTE:
     context.update(
@@ -153,50 +163,65 @@ def admin_curaduria(request):
   return render(request, "accounts/moder_curaduria.html", context)
 
 
+
+
 @login_required
 @require_POST
 def cambiar_estado_maestro(request, maestro_id, accion):
-  rol = _requiere_moderador(request)
+  _requiere_moderador(request)
   perfil = get_object_or_404(PerfilMaestro, pk=maestro_id)
 
   accion = accion.lower()
+  estado_actual = perfil.estado_curaduria
 
-  if accion == "aprobar":
+  acciones_permitidas = {
+      PerfilMaestro.Estado.PENDIENTE: {"aprobar", "rechazar", "eliminar"},
+      PerfilMaestro.Estado.APROBADO: {"suspender"},
+      PerfilMaestro.Estado.RECHAZADO: {"aprobar", "eliminar"},
+      PerfilMaestro.Estado.SUSPENDIDO: {"reintegrar", "eliminar"},
+  }
+
+  if accion not in acciones_permitidas.get(estado_actual, set()):
+    messages.error(
+        request,
+        "Esa acción no está permitida para el estado actual del postulante.",
+    )
+    return redirect("detalle_postulante", maestro_id=perfil.pk)
+
+  if accion in {"aprobar", "reintegrar"}:
     perfil.estado_curaduria = PerfilMaestro.Estado.APROBADO
     perfil.activo = True
     perfil.save(update_fields=["estado_curaduria", "activo"])
-
-    messages.success(request, "Maestro aprobado.")
-
+    msg = (
+        "Maestro reintegrado y habilitado."
+        if accion == "reintegrar"
+        else "Maestro aprobado."
+    )
+    messages.success(request, msg)
+    destino_url = f"{reverse('admin_curaduria')}?estado={PerfilMaestro.Estado.APROBADO}"
 
   elif accion == "rechazar":
     perfil.estado_curaduria = PerfilMaestro.Estado.RECHAZADO
     perfil.activo = False
     perfil.save(update_fields=["estado_curaduria", "activo"])
     messages.info(request, "Postulación rechazada.")
+    destino_url = f"{reverse('admin_curaduria')}?estado={PerfilMaestro.Estado.RECHAZADO}"
 
   elif accion == "suspender":
     perfil.estado_curaduria = PerfilMaestro.Estado.SUSPENDIDO
     perfil.activo = False
     perfil.save(update_fields=["estado_curaduria", "activo"])
     messages.warning(request, "Maestro suspendido.")
+    destino_url = f"{reverse('admin_curaduria')}?estado={PerfilMaestro.Estado.SUSPENDIDO}"
 
   elif accion == "eliminar":
     perfil.delete()
     messages.success(
         request, "Postulación eliminada definitivamente de la base de datos."
     )
+    destino_url = reverse("admin_curaduria")
 
-  else:
-    messages.error(request, "Acción no válida.")
-
-  return render(request, "accounts/moder_curaduria.html", {
-      "rol": rol,
-      "usuario": request.user,
-      "perfiles": PerfilMaestro.objects.select_related("usuario").prefetch_related(
-          "licencias"
-      ).order_by("-creado_en")
-  })
+  return redirect(destino_url)
 
 
 @login_required

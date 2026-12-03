@@ -75,25 +75,50 @@
 
         <!-- Acciones vía POST para evitar cambios accidentales por URL -->
         <div class="acciones-postulante">
-          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn-accion btn-aprobar">Aprobar</button>
-          </form>
+          {% if perfil.estado_curaduria == 'pendiente' %}
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-accion btn-aprobar">Aprobar</button>
+            </form>
 
-          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'suspender' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn-accion btn-suspender">Suspender</button>
-          </form>
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'rechazar' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-accion btn-rechazar">Rechazar</button>
+            </form>
 
-          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'rechazar' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn-accion btn-rechazar">Rechazar</button>
-          </form>
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-accion btn-rechazar">Eliminar</button>
+            </form>
 
-          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn-accion btn-rechazar">Eliminar</button>
-          </form>
+          {% elif perfil.estado_curaduria == 'aprobado' %}
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'suspender' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-accion btn-suspender">Suspender</button>
+            </form>
+
+          {% elif perfil.estado_curaduria == 'rechazado' %}
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-accion btn-aprobar">Aprobar</button>
+            </form>
+
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-accion btn-rechazar">Eliminar</button>
+            </form>
+
+          {% elif perfil.estado_curaduria == 'suspendido' %}
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'reintegrar' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-accion btn-aprobar">Reintegrar</button>
+            </form>
+
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn-accion btn-rechazar">Eliminar</button>
+            </form>
+          {% endif %}
         </div>
       </article>
 

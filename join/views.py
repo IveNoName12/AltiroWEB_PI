@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from accounts.views import _rol
 from masters.models import PerfilMaestro
 from .forms import PostulacionMaestroForm
 
@@ -8,6 +9,10 @@ from .forms import PostulacionMaestroForm
 @login_required
 def join(request):
     perfil_existente = PerfilMaestro.objects.filter(usuario=request.user).first()
+    postulacion_pendiente = bool(
+      perfil_existente
+      and perfil_existente.estado_curaduria == PerfilMaestro.Estado.PENDIENTE
+  )
 
     if request.method == "POST":
         form = PostulacionMaestroForm(request.POST, request.FILES)
@@ -24,6 +29,7 @@ def join(request):
                     "perfil": perfil_existente,
                     "form": form,
                     "form_data": request.POST,
+                    "postulacion_pendiente": postulacion_pendiente,
                 },
             )
 
@@ -65,5 +71,7 @@ def join(request):
         {
             "perfil": perfil_existente,
             "form": PostulacionMaestroForm(),
+            "postulacion_pendiente": postulacion_pendiente,
         },
     )
+    

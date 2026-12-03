@@ -1,6 +1,19 @@
 {% extends 'join/base.html' %}
+{% load static %}
 
 {% block content %}
+
+{% if postulacion_pendiente %}
+
+    <div class="alert">
+        <span>Tu solicitud de unión está pendiente de revisión.</span>
+        <span>Por favor, espera 1-2 días para recibir una respuesta.</span>
+        <img src ="{% static 'join/assets/Mapache.png' %}" alt="Solicitud pendiente" class="mapache-img">
+        <a href="{% url 'dashboard' %}" class="btn-mapache">Volver a Inicio</a>
+    </div>
+
+{% else %}
+
 <main class="main-container">
 
     <!-- Migas de pan -->
@@ -101,4 +114,5 @@
 
     </div>
 </main>
+{% endif %}
 {% endblock %}

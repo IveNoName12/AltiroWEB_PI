@@ -38,6 +38,37 @@ body {
     padding: 12px 24px;
 }
 
+.estado-solicitud {
+    position: relative;
+    overflow: hidden;
+    background-color: #fef3c7;
+    background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(245, 158, 11, 0.22) 0px,
+        rgba(245, 158, 11, 0.22) 10px,
+        rgba(254, 243, 199, 0.35) 10px,
+        rgba(254, 243, 199, 0.35) 20px
+    );
+    background-size: 28.28px 28.28px; /* Mantiene el patrón diagonal sin saltos al repetirse */
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    animation: mover-diagonales-izq 1.4s linear infinite;
+}
+
+@keyframes mover-diagonales-izq {
+    0% {
+        background-position: 0 0;
+    }
+    100% {
+        background-position: -28.28px 0;
+    }
+}
+
 .btn-logout {
     color: #e74c3c;
     text-decoration: none;

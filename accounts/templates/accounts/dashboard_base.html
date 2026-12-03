@@ -15,7 +15,14 @@
   <header class="topbar">
     <a href="/" class="logo-link">
                 <img src="{% static 'core/assets/logo.png' %}" alt="Inicio" class="logo-img">
-            </a>
+    </a>
+    
+    {% if postulacion_pendiente %}
+    <div class ="estado-solicitud">
+      <span class="estado-texto">Solicitud pendiente. Tiempo de espera aproximado: 1-2 dias</span>
+      {% endif %}
+    </div>
+
     <div class="auth-buttons">
       <span>{{ user.first_name }} {{ user.last_name }} | </span>
       <img src="https://i.pinimg.com/736x/c2/65/20/c26520f649ac37dbda7d7bd40f3e040e.jpg" alt="Usuario" class="user-icon">
