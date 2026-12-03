@@ -36,25 +36,34 @@ def login_view(request):
     return render(request, 'logIn/logIn.html', {'form': form})
 
 def register(request):
-    if request.method == 'POST':
-        # AQUÍ ESTABA EL ERROR: Debes usar tu RegisterForm, no UserCreationForm pelado
-        form = RegisterForm(request.POST)
-        if form.is_valid():
-            # Guardamos el usuario de forma segura
-            user = form.save(commit=False)
-            # Si el username es obligatorio en Django y usas el email como username:
-            user.username = form.cleaned_data['email']
-            user.first_name = form.cleaned_data['name']
-            user.last_name = form.cleaned_data['lastname']
-            user.set_password(form.cleaned_data['password'])
-            user.save()
-            Usuario.objects.get_or_create(user=user, defaults={"rol": Usuario.Rol.CLIENTE})
-            return redirect('/login/')  
-        else:
-            print("Errores en el registro:", form.errors) # Esto te imprimirá en consola si algo falla
+  if request.method == "POST":
+    form = RegisterForm(request.POST)
+    if form.is_valid():
+      email = form.cleaned_data["email"]
+
+      if User.objects.filter(username=email).exists() or User.objects.filter(
+          email=email
+      ).exists():
+        form.add_error("email", "Ya existe una cuenta con este correo.")
+      else:
+        user = User(
+            username=email,
+            email=email,
+            first_name=form.cleaned_data["name"],
+            last_name=form.cleaned_data["lastname"],
+        )
+        user.set_password(form.cleaned_data["password"])
+        user.save()
+        Usuario.objects.get_or_create(
+            user=user, defaults={"rol": Usuario.Rol.CLIENTE}
+        )
+        return redirect("/login/")
     else:
-        form = RegisterForm()
-    return render(request, 'logIn/register.html', {'form': form})
+      print("Errores en el registro:", form.errors)
+  else:
+    form = RegisterForm()
+
+  return render(request, "logIn/register.html", {"form": form})
 
 
 def logout_view(request):

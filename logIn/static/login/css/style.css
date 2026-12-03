@@ -211,3 +211,19 @@ body {
         font-size: 24px;
     }
 }
+
+.error-msg {
+    color: #dc2626;
+    font-size: 12.5px;
+    margin: 4px 0 10px;
+}
+
+.form-errors {
+    background-color: #fee2e2;
+    border: 1px solid #f87171;
+    color: #991b1b;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
