@@ -9,7 +9,14 @@ class RegisterForm(forms.ModelForm):
     email = forms.EmailField(label='Correo electrónico', max_length=100)
     name = forms.CharField(label='Nombre', max_length=100)
     lastname = forms.CharField(label='Apellido', max_length=100) # Coincide con el HTML
-    password = forms.CharField(label='Contraseña', widget=forms.PasswordInput)
+    password = forms.CharField(
+      label="Contraseña",
+      min_length=8,
+      widget=forms.PasswordInput(),
+      error_messages={
+          "min_length": "La contraseña debe tener al menos 8 caracteres.",
+      },
+  )
     confirm_password = forms.CharField(label='Confirmar Contraseña', widget=forms.PasswordInput)
 
     class Meta:
