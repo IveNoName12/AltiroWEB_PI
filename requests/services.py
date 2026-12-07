@@ -48,3 +48,20 @@ def aceptar_cotizacion(*, cotizacion_id, cliente):
         Comision.objects.create(orden=orden, tasa=tasa, iva=iva, monto_base=base, monto_comision=comision, monto_iva=monto_iva)
         EventoAuditoria.objects.create(actor=cliente, accion="aceptar_cotizacion", entidad="Orden", entidad_id=orden.pk, datos={"cotizacion_id": cotizacion.pk, "bloque_id": bloque.pk})
         return orden
+
+def serializar_solicitud_para_maestro(solicitud):
+    datos = {
+        "id": solicitud.pk,
+        "servicio": str(solicitud.servicio),
+        "comuna": str(solicitud.comuna),
+        "bloque_id": solicitud.bloque_id,
+        "descripcion": solicitud.descripcion,
+        "precio_publicado": solicitud.precio_publicado,
+        "estado": solicitud.estado,
+        "creada_en": solicitud.creada_en,
+    }
+    # Solo exponer datos del cliente/dirección si ya no está pendiente
+    if solicitud.estado not in {Solicitud.Estado.ABIERTA, Solicitud.Estado.COTIZADA}:
+        datos["cliente_nombre"] = solicitud.cliente.get_full_name() or solicitud.cliente.username
+        datos["direccion"] = solicitud.direccion
+    return datos

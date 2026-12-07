@@ -11,7 +11,9 @@ class Solicitud(models.Model):
     comuna = models.ForeignKey("catalog.Comuna", on_delete=models.PROTECT, related_name="solicitudes")
     descripcion = models.TextField()
     direccion = models.CharField(max_length=255)
+    bloque = models.ForeignKey("scheduling.BloqueDisponibilidad", on_delete=models.PROTECT, null=True, blank=True, related_name="solicitudes")
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ABIERTA)
+    precio_publicado = models.DecimalField(max_digits=10, decimal_places=0, validators=[MinValueValidator(0)], null=True, blank=True)
     creada_en = models.DateTimeField(auto_now_add=True)
 
 class Cotizacion(models.Model):
@@ -43,9 +45,13 @@ class Orden(models.Model):
         constraints = [models.UniqueConstraint(fields=["solicitud"], name="uq_orden_solicitud_unica")]
 
 class ReclamoEvaluacion(models.Model):
-    orden = models.OneToOneField(Orden, on_delete=models.CASCADE, related_name="evaluacion")
+    orden = models.ForeignKey(Orden, on_delete=models.CASCADE, related_name="evaluaciones")
     evaluador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evaluaciones_emitidas")
     puntaje = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     comentario = models.TextField(blank=True)
     es_reclamo = models.BooleanField(default=False)
+    evaluado = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evaluaciones_recibidas")
     creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+            constraints = [models.UniqueConstraint(fields=["orden", "evaluador"], name="uq_reclamo_evaluacion_orden_evaluador")]
