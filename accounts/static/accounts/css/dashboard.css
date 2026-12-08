@@ -696,3 +696,7 @@ small {
     object-fit: cover;
     z-index: -1; /* Asegura que la imagen esté detrás del contenido */
 }
+
+.oculto {
+  display: none;
+}

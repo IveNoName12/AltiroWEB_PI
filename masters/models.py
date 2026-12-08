@@ -14,14 +14,34 @@ class PerfilMaestro(models.Model):
     descripcion = models.TextField(blank=True)
     tarifa_base = models.DecimalField(max_digits=10, decimal_places=0, validators=[MinValueValidator(0)])
     foto_carnet = models.ImageField(upload_to="private/carnets/", null=True, blank=True)
+    motivo_curaduria = models.TextField(blank=True)
     estado_curaduria = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
     activo = models.BooleanField(default=True)
     creado_en = models.DateTimeField(auto_now_add=True)
+
+    def requiere_sec(self):
+        texto = (self.especialidad or "").lower()
+        return any(pal in texto for pal in ("gas", "electric", "eléctric"))
+
+    def tiene_sec_vigente(self):
+        return self.licencias.filter(
+            tipo=Licencia.Tipo.SEC,
+            vigente=True,
+            vence_el__gte=timezone.localdate(),
+        ).exists()
+
     @property
     def esta_habilitado(self):
-        return self.activo and self.estado_curaduria == self.Estado.APROBADO and self.licencias.filter(vigente=True, vence_el__gte=timezone.localdate()).exists()
-    def __str__(self):
-        return f"{self.usuario.get_full_name() or self.usuario.username} - {self.especialidad}"
+        base_ok = (
+            self.activo
+            and self.estado_curaduria == self.Estado.APROBADO
+            and self.licencias.filter(vigente=True, vence_el__gte=timezone.localdate()).exists()
+        )
+        if not base_ok:
+            return False
+        if self.requiere_sec():
+            return self.tiene_sec_vigente()
+        return True
 
 class Licencia(models.Model):
     class Tipo(models.TextChoices):

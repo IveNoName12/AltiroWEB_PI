@@ -74,48 +74,56 @@
         </dl>
 
         <!-- Acciones vía POST para evitar cambios accidentales por URL -->
+        <div id="panel-motivo" class="panel-motivo oculto">
+          <label for="id-motivo-accion">Motivo</label>
+          <input
+            type="text"
+            id="id-motivo-accion"
+            placeholder="Indica el motivo del rechazo o eliminación..."
+          >
+        </div>
+
         <div class="acciones-postulante">
           {% if perfil.estado_curaduria == 'pendiente' %}
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}">
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}" class="form-accion-estado">
               {% csrf_token %}
               <button type="submit" class="btn-accion btn-aprobar">Aprobar</button>
             </form>
 
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'rechazar' %}">
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}" class="form-accion-estado" data-requiere-motivo="true">
               {% csrf_token %}
-              <button type="submit" class="btn-accion btn-rechazar">Rechazar</button>
+              <input type="hidden" name="motivo" value="">
+              <button type="submit" class="btn-accion btn-rechazar">Rechazar y Eliminar</button>
             </form>
 
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}">
-              {% csrf_token %}
-              <button type="submit" class="btn-accion btn-rechazar">Eliminar</button>
-            </form>
-
+            
           {% elif perfil.estado_curaduria == 'aprobado' %}
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'suspender' %}">
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'suspender' %}" class="form-accion-estado">
               {% csrf_token %}
               <button type="submit" class="btn-accion btn-suspender">Suspender</button>
             </form>
 
           {% elif perfil.estado_curaduria == 'rechazado' %}
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}">
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}" class="form-accion-estado">
               {% csrf_token %}
               <button type="submit" class="btn-accion btn-aprobar">Aprobar</button>
             </form>
 
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}">
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}" class="form-accion-estado" data-requiere-motivo="true">
               {% csrf_token %}
+              <input type="hidden" name="motivo" value="">
               <button type="submit" class="btn-accion btn-rechazar">Eliminar</button>
             </form>
 
           {% elif perfil.estado_curaduria == 'suspendido' %}
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'reintegrar' %}">
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'reintegrar' %}" class="form-accion-estado">
               {% csrf_token %}
               <button type="submit" class="btn-accion btn-aprobar">Reintegrar</button>
             </form>
 
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}">
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'eliminar' %}" class="form-accion-estado" data-requiere-motivo="true">
               {% csrf_token %}
+              <input type="hidden" name="motivo" value="">
               <button type="submit" class="btn-accion btn-rechazar">Eliminar</button>
             </form>
           {% endif %}
@@ -130,14 +138,14 @@
         {% if perfil.foto_carnet %}
           <div class="carnet-marco">
             <img
-              src="{% url 'ver_carnet_maestro' perfil.pk %}"
+              src="{% url 'ver_carnet_maestro' perfil.pk %}?token={{ token_carnet }}"
               alt="Foto de carné de {{ perfil.usuario.get_full_name|default:perfil.usuario.username }}"
               class="carnet-imagen"
             >
           </div>
           <a
             class="enlace-completa"
-            href="{% url 'ver_carnet_maestro' perfil.pk %}"
+            href="{% url 'ver_carnet_maestro' perfil.pk %}?token={{ token_carnet }}"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -151,4 +159,39 @@
       </aside>
     </section>
   </main>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const panelMotivo = document.getElementById("panel-motivo");
+    const inputVisible = document.getElementById("id-motivo-accion");
+    const formsConMotivo = document.querySelectorAll('form[data-requiere-motivo="true"]');
+
+    if (!panelMotivo || !inputVisible) return;
+
+    formsConMotivo.forEach((form) => {
+      const hiddenMotivo = form.querySelector('input[name="motivo"]');
+
+      form.addEventListener("submit", (event) => {
+        if (panelMotivo.classList.contains("oculto")) {
+          event.preventDefault();
+          panelMotivo.classList.remove("oculto");
+          inputVisible.focus();
+          return;
+        }
+
+        const valor = inputVisible.value.trim();
+        if (!valor) {
+          event.preventDefault();
+          inputVisible.focus();
+          alert("Debes escribir un motivo antes de continuar.");
+          return;
+        }
+
+        if (hiddenMotivo) {
+          hiddenMotivo.value = valor;
+        }
+      });
+    });
+  });
+</script>
 {% endblock %}
