@@ -14,8 +14,10 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf.urls import include
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.contrib.sites import requests
 from django.urls import path
 from django.views.defaults import page_not_found
 
@@ -25,6 +27,7 @@ from lookMasters import views as masters_views
 from about import views as about_views
 from join import views as join_views
 from requests import views as requests_views
+from requests import urls as requests_urls
 from accounts import views as accounts_views
 
 
@@ -66,6 +69,8 @@ urlpatterns = [
     path('about/', about_views.about, name='about'),
     path('ofrecerServicios/', join_views.join, name='join'),
     path('cotizaciones/<int:cotizacion_id>/aceptar/', requests_views.aceptar_cotizacion_view, name='accept_quote'),
+    
+    path('solicitudes/',include('requests.urls', namespace='requests')),
 
 
     path("test-404/", page_not_found, {"exception": Exception("Vista previa 404")}),

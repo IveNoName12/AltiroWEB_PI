@@ -700,3 +700,161 @@ small {
 .oculto {
   display: none;
 }
+
+.solicitud-page {
+  max-width: 920px;
+  padding: 1.5rem 2rem 3rem;
+}
+
+.solicitud-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.solicitud-eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.solicitud-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.solicitud-subtitulo {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+  color: #475569;
+}
+
+.btn-volver-panel {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.btn-volver-panel:hover {
+  background-color: #f8fafc;
+}
+
+.mensajes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.mensaje-item {
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background-color: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.tarjeta-formulario {
+  background-color: rgba(255, 255, 255, 0.95);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.75rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.campo-grupo label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.campo-grupo select,
+.campo-grupo input[type="text"],
+.campo-grupo textarea {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+.campo-grupo textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.campo-grupo select:focus,
+.campo-grupo input[type="text"]:focus,
+.campo-grupo textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.acciones-formulario {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.35rem;
+}
+
+.btn-enviar-solicitud {
+  padding: 0.7rem 1.35rem;
+  border: none;
+  border-radius: 8px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-enviar-solicitud:hover {
+  background-color: #1d4ed8;
+}
+
+@media (max-width: 640px) {
+  .solicitud-page {
+    padding: 1rem 1rem 2.5rem;
+  }
+
+  .tarjeta-formulario {
+    padding: 1.25rem;
+  }
+
+  .acciones-formulario {
+    justify-content: stretch;
+  }
+
+  .btn-enviar-solicitud {
+    width: 100%;
+  }
+}

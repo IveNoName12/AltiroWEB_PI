@@ -223,13 +223,7 @@ def cambiar_estado_maestro(request, maestro_id, accion):
             "No se puede aprobar: el oficio de gas o electricidad requiere licencia SEC vigente.",
         )
         return redirect("detalle_postulante", maestro_id=perfil.pk)
-
-    if accion in {"aprobar", "rechazar", "suspender", "reintegrar"} and not motivo:
-        messages.error(
-            request,
-            "Debes indicar un motivo para registrar el cambio de estado.",
-        )
-        return redirect("detalle_postulante", maestro_id=perfil.pk)
+    
 
     if accion in {"aprobar", "reintegrar"}:
         perfil.estado_curaduria = PerfilMaestro.Estado.APROBADO

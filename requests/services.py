@@ -11,11 +11,16 @@ from .models import Cotizacion, Orden, Solicitud
 def aceptar_cotizacion(*, cotizacion_id, cliente):
     """Acepta una cotización una sola vez y reserva su bloque sin doble reserva."""
     with transaction.atomic():
-        cotizacion = (Cotizacion.objects.select_for_update()
-                      .select_related("solicitud", "bloque__maestro")
-                      .get(pk=cotizacion_id))
+        cotizacion = (
+            Cotizacion.objects.select_for_update()
+            .select_related("solicitud", "bloque__maestro")
+            .get(pk=cotizacion_id)
+        )
         solicitud = Solicitud.objects.select_for_update().get(pk=cotizacion.solicitud_id)
-        bloque = cotizacion.bloque.__class__.objects.select_for_update().get(pk=cotizacion.bloque_id)
+        bloque = (
+            cotizacion.bloque.__class__.objects.select_for_update()
+            .get(pk=cotizacion.bloque_id)
+        )
         if solicitud.cliente_id != cliente.id:
             raise PermissionDenied("No tienes acceso a esta solicitud.")
         if not cotizacion.esta_vigente():
@@ -26,42 +31,131 @@ def aceptar_cotizacion(*, cotizacion_id, cliente):
             raise ValidationError("El bloque horario ya fue reservado.")
         if not cotizacion.maestro.esta_habilitado:
             raise ValidationError("El maestro no está habilitado para operar.")
+
         try:
             orden = Orden.objects.create(
-                solicitud=solicitud, cotizacion=cotizacion, cliente=cliente,
-                maestro=cotizacion.maestro, bloque=bloque, monto=cotizacion.monto,
+                solicitud=solicitud,
+                cotizacion=cotizacion,
+                cliente=cliente,
+                maestro=cotizacion.maestro,
+                bloque=bloque,
+                monto=cotizacion.monto,
             )
         except IntegrityError as exc:
             raise ValidationError("La solicitud ya tiene una orden aceptada.") from exc
+
         bloque.reservado = True
         bloque.save(update_fields=["reservado"])
+
         cotizacion.estado = Cotizacion.Estado.ACEPTADA
         cotizacion.save(update_fields=["estado"])
-        Cotizacion.objects.filter(solicitud=solicitud).exclude(pk=cotizacion.pk).update(estado=Cotizacion.Estado.RECHAZADA)
+
+        Cotizacion.objects.filter(solicitud=solicitud).exclude(pk=cotizacion.pk).update(
+            estado=Cotizacion.Estado.RECHAZADA
+        )
+
         solicitud.estado = Solicitud.Estado.ACEPTADA
         solicitud.save(update_fields=["estado"])
+
         base = Decimal(orden.monto)
         tasa = Decimal("0.1200")
         iva = Decimal("0.1900")
         comision = (base * tasa).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
         monto_iva = (comision * iva).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-        Comision.objects.create(orden=orden, tasa=tasa, iva=iva, monto_base=base, monto_comision=comision, monto_iva=monto_iva)
-        EventoAuditoria.objects.create(actor=cliente, accion="aceptar_cotizacion", entidad="Orden", entidad_id=orden.pk, datos={"cotizacion_id": cotizacion.pk, "bloque_id": bloque.pk})
+
+        Comision.objects.create(
+            orden=orden,
+            tasa=tasa,
+            iva=iva,
+            monto_base=base,
+            monto_comision=comision,
+            monto_iva=monto_iva,
+        )
+
+        EventoAuditoria.objects.create(
+            actor=cliente,
+            accion="aceptar_cotizacion",
+            entidad="Orden",
+            entidad_id=orden.pk,
+            datos={"cotizacion_id": cotizacion.pk, "bloque_id": bloque.pk},
+        )
         return orden
 
+
+def crear_solicitud(*, cliente, servicio, comuna, descripcion, direccion, bloque=None):
+    """Crea una solicitud con precio publicado en servidor y registra auditoría."""
+    descripcion = (descripcion or "").strip()
+    direccion = (direccion or "").strip()
+
+    if not descripcion:
+        raise ValidationError("Debes ingresar una descripción del servicio requerido.")
+    if not direccion:
+        raise ValidationError("Debes ingresar la dirección donde se realizará el trabajo.")
+    if not getattr(servicio, "activo", True):
+        raise ValidationError("El servicio seleccionado no está disponible.")
+    if not getattr(comuna, "activa", True):
+        raise ValidationError("La comuna seleccionada no está disponible.")
+
+    with transaction.atomic():
+        bloque_bloqueado = None
+        if bloque is not None:
+            bloque_bloqueado = (
+                bloque.__class__.objects.select_for_update().get(pk=bloque.pk)
+            )
+            if bloque_bloqueado.reservado:
+                raise ValidationError("El bloque horario seleccionado ya no está disponible.")
+
+        solicitud = Solicitud.objects.create(
+            cliente=cliente,
+            servicio=servicio,
+            comuna=comuna,
+            descripcion=descripcion,
+            direccion=direccion,
+            estado=Solicitud.Estado.ABIERTA,
+        )
+
+        campos_a_actualizar = []
+        if hasattr(solicitud, "precio_publicado"):
+            solicitud.precio_publicado = servicio.tarifa_referencial
+            campos_a_actualizar.append("precio_publicado")
+        if hasattr(solicitud, "bloque_id") and bloque_bloqueado is not None:
+            solicitud.bloque = bloque_bloqueado
+            campos_a_actualizar.append("bloque")
+        if campos_a_actualizar:
+            solicitud.save(update_fields=campos_a_actualizar)
+
+        EventoAuditoria.objects.create(
+            actor=cliente,
+            accion="crear_solicitud",
+            entidad="Solicitud",
+            entidad_id=solicitud.pk,
+            datos={
+                "servicio_id": servicio.pk,
+                "comuna_id": comuna.pk,
+                "bloque_id": bloque_bloqueado.pk if bloque_bloqueado else None,
+                "precio_publicado": str(servicio.tarifa_referencial),
+            },
+        )
+        return solicitud
+
+
 def serializar_solicitud_para_maestro(solicitud):
+    """Expone solo datos no sensibles mientras la solicitud esté pendiente."""
     datos = {
         "id": solicitud.pk,
         "servicio": str(solicitud.servicio),
         "comuna": str(solicitud.comuna),
-        "bloque_id": solicitud.bloque_id,
+        "bloque_id": getattr(solicitud, "bloque_id", None),
         "descripcion": solicitud.descripcion,
-        "precio_publicado": solicitud.precio_publicado,
+        "precio_publicado": getattr(
+            solicitud, "precio_publicado", getattr(solicitud.servicio, "tarifa_referencial", None)
+        ),
         "estado": solicitud.estado,
         "creada_en": solicitud.creada_en,
     }
-    # Solo exponer datos del cliente/dirección si ya no está pendiente
     if solicitud.estado not in {Solicitud.Estado.ABIERTA, Solicitud.Estado.COTIZADA}:
-        datos["cliente_nombre"] = solicitud.cliente.get_full_name() or solicitud.cliente.username
+        datos["cliente_nombre"] = (
+            solicitud.cliente.get_full_name() or solicitud.cliente.username
+        )
         datos["direccion"] = solicitud.direccion
     return datos

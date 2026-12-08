@@ -1,0 +1,120 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Nueva solicitud · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    Cliente
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+
+{% endblock %}
+
+{% block navigation %}
+    <a href="{% url 'dashboard' %}">Resumen</a>
+    <a href="{% url 'dashboard_buscar_maestros' %}">Buscar maestros</a>
+    <a class="active" href="{% url 'requests:crear_solicitud' %}">Mis solicitudes</a>
+    <a href="{% url 'dashboard' %}">Mis órdenes</a>
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">ÁREA DEL USUARIO</p>
+            <h1>Crear solicitud de servicio</h1>
+            <p class="solicitud-subtitulo">Completa los detalles del trabajo y elige un bloque disponible si ya definiste horario.</p>
+        </div>
+        <a class="btn-volver-panel" href="{% url 'dashboard' %}">← Volver al panel</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <form method="post" action="{% url 'requests:crear_solicitud' %}" class="tarjeta-formulario">
+        {% csrf_token %}
+
+        <div class="campo-grupo">
+            <label for="id_servicio">Servicio</label>
+            <select id="id_servicio" name="servicio" required>
+                <option value="">Selecciona un servicio</option>
+                {% for servicio in servicios %}
+                    <option
+                        value="{{ servicio.pk }}"
+                        {% if form_data.servicio_id == servicio.pk|stringformat:"s" %}selected{% endif %}
+                    >
+                        {{ servicio.nombre }} (Ref: ${{ servicio.tarifa_referencial }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_comuna">Comuna</label>
+            <select id="id_comuna" name="comuna" required>
+                <option value="">Selecciona una comuna</option>
+                {% for comuna in comunas %}
+                    <option
+                        value="{{ comuna.pk }}"
+                        {% if form_data.comuna_id == comuna.pk|stringformat:"s" %}selected{% endif %}
+                    >
+                        {{ comuna.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_bloque">Horario / bloque disponible (opcional)</label>
+            <select id="id_bloque" name="bloque">
+                <option value="">Sin bloque asignado aún</option>
+                {% for bloque in bloques %}
+                    <option
+                        value="{{ bloque.pk }}"
+                        {% if form_data.bloque_id == bloque.pk|stringformat:"s" %}selected{% endif %}
+                    >
+                        {{ bloque.maestro }} · {{ bloque.inicio|date:"d/m/Y H:i" }} - {{ bloque.fin|date:"H:i" }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_direccion">Dirección</label>
+            <input
+                type="text"
+                id="id_direccion"
+                name="direccion"
+                maxlength="255"
+                value="{{ form_data.direccion }}"
+                placeholder="Calle, número, depto o referencia"
+                required
+            >
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_descripcion">Descripción del problema o trabajo</label>
+            <textarea
+                id="id_descripcion"
+                name="descripcion"
+                rows="4"
+                placeholder="Explica qué necesitas reparar, instalar o revisar..."
+                required
+            >{{ form_data.descripcion }}</textarea>
+        </div>
+
+        <div class="acciones-formulario">
+            <button type="submit" class="btn-enviar-solicitud">Publicar solicitud</button>
+        </div>
+    </form>
+</main>
+{% endblock %}

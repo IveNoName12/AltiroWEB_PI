@@ -85,7 +85,7 @@
 
         <div class="acciones-postulante">
           {% if perfil.estado_curaduria == 'pendiente' %}
-            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}" class="form-accion-estado">
+            <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}" class="form-accion-estado" data-requiere-motivo="false">
               {% csrf_token %}
               <button type="submit" class="btn-accion btn-aprobar">Aprobar</button>
             </form>

@@ -25,7 +25,7 @@
     <h1>Hola, {{ usuario.first_name|default:usuario.username }}</h1>
     <p>Solicita un servicio, compara cotizaciones y controla tus órdenes.</p>
   </div>
-  <a class="button" href="#nueva-solicitud">Nueva solicitud</a>
+  <a class="button" href="{% url 'requests:crear_solicitud' %}">Nueva solicitud</a>
 </div>
 
 <div class="cards">
