@@ -6,6 +6,61 @@ from django.utils import timezone
 from audit.models import EventoAuditoria
 from commissions.models import Comision
 from .models import Cotizacion, Orden, Solicitud
+from datetime import timedelta
+from scheduling.models import BloqueDisponibilidad
+
+
+def crear_cotizacion(*, solicitud_id, maestro, bloque_id, monto, horas_vigencia=48):
+    """Crea una cotización del maestro sobre una solicitud abierta o cotizada."""
+    if not getattr(maestro, "esta_habilitado", False):
+        raise ValidationError("Tu perfil de maestro no está habilitado para cotizar.")
+    if monto is None or Decimal(monto) < 0:
+        raise ValidationError("El monto de la cotización debe ser mayor o igual a 0.")
+
+    with transaction.atomic():
+        solicitud = Solicitud.objects.select_for_update().get(pk=solicitud_id)
+        if solicitud.estado not in {Solicitud.Estado.ABIERTA, Solicitud.Estado.COTIZADA}:
+            raise ValidationError("La solicitud ya no admite nuevas cotizaciones.")
+
+        if Cotizacion.objects.filter(solicitud=solicitud, maestro=maestro).exists():
+            raise ValidationError("Ya enviaste una cotización para esta solicitud.")
+
+        bloque = (
+            BloqueDisponibilidad.objects.select_for_update()
+            .filter(pk=bloque_id, maestro=maestro)
+            .first()
+        )
+        if not bloque:
+            raise ValidationError("Debes seleccionar un bloque horario válido de tu agenda.")
+        if bloque.reservado:
+            raise ValidationError("El bloque horario seleccionado ya está reservado.")
+
+        ahora = timezone.now()
+        cotizacion = Cotizacion.objects.create(
+            solicitud=solicitud,
+            maestro=maestro,
+            bloque=bloque,
+            monto=Decimal(monto),
+            vence_en=ahora + timedelta(hours=int(horas_vigencia)),
+            estado=Cotizacion.Estado.PENDIENTE,
+        )
+
+        if solicitud.estado == Solicitud.Estado.ABIERTA:
+            solicitud.estado = Solicitud.Estado.COTIZADA
+            solicitud.save(update_fields=["estado"])
+
+        EventoAuditoria.objects.create(
+            actor=maestro.usuario,
+            accion="crear_cotizacion",
+            entidad="Cotizacion",
+            entidad_id=cotizacion.pk,
+            datos={
+                "solicitud_id": solicitud.pk,
+                "bloque_id": bloque.pk,
+                "monto": str(cotizacion.monto),
+            },
+        )
+        return cotizacion
 
 
 def aceptar_cotizacion(*, cotizacion_id, cliente):
@@ -159,3 +214,93 @@ def serializar_solicitud_para_maestro(solicitud):
         )
         datos["direccion"] = solicitud.direccion
     return datos
+
+def editar_solicitud(*, solicitud_id, cliente, servicio, comuna, descripcion, direccion, bloque=None):
+    """Permite editar una solicitud mientras esté abierta o cotizada (sin orden aceptada)."""
+    descripcion = (descripcion or "").strip()
+    direccion = (direccion or "").strip()
+
+    if not descripcion:
+        raise ValidationError("Debes ingresar una descripción del servicio requerido.")
+    if not direccion:
+        raise ValidationError("Debes ingresar la dirección donde se realizará el trabajo.")
+    if not getattr(servicio, "activo", True):
+        raise ValidationError("El servicio seleccionado no está disponible.")
+    if not getattr(comuna, "activa", True):
+        raise ValidationError("La comuna seleccionada no está disponible.")
+
+    with transaction.atomic():
+        solicitud = Solicitud.objects.select_for_update().get(pk=solicitud_id)
+        if solicitud.cliente_id != cliente.id:
+            raise PermissionDenied("No tienes acceso a esta solicitud.")
+        if solicitud.estado not in {Solicitud.Estado.ABIERTA, Solicitud.Estado.COTIZADA} or hasattr(solicitud, "orden"):
+            raise ValidationError("Solo puedes editar solicitudes que aún no tienen una orden aceptada.")
+
+        bloque_bloqueado = None
+        if bloque is not None:
+            bloque_bloqueado = bloque.__class__.objects.select_for_update().get(pk=bloque.pk)
+            if bloque_bloqueado.reservado and solicitud.bloque_id != bloque_bloqueado.pk:
+                raise ValidationError("El bloque horario seleccionado ya no está disponible.")
+
+        solicitud.servicio = servicio
+        solicitud.comuna = comuna
+        solicitud.descripcion = descripcion
+        solicitud.direccion = direccion
+        solicitud.bloque = bloque_bloqueado
+        solicitud.precio_publicado = servicio.tarifa_referencial
+        solicitud.save(
+            update_fields=[
+                "servicio",
+                "comuna",
+                "descripcion",
+                "direccion",
+                "bloque",
+                "precio_publicado",
+            ]
+        )
+
+        EventoAuditoria.objects.create(
+            actor=cliente,
+            accion="editar_solicitud",
+            entidad="Solicitud",
+            entidad_id=solicitud.pk,
+            datos={
+                "servicio_id": servicio.pk,
+                "comuna_id": comuna.pk,
+                "bloque_id": bloque_bloqueado.pk if bloque_bloqueado else None,
+            },
+        )
+        return solicitud
+
+
+def eliminar_solicitud(*, solicitud_id, cliente):
+    """Elimina (o cancela si ya tiene cotizaciones) una solicitud sin orden aceptada."""
+    with transaction.atomic():
+        solicitud = Solicitud.objects.select_for_update().get(pk=solicitud_id)
+        if solicitud.cliente_id != cliente.id:
+            raise PermissionDenied("No tienes acceso a esta solicitud.")
+        if hasattr(solicitud, "orden") or solicitud.estado == Solicitud.Estado.ACEPTADA:
+            raise ValidationError("No puedes eliminar una solicitud que ya tiene una orden aceptada.")
+
+        tiene_cotizaciones = solicitud.cotizaciones.exists()
+        solicitud_pk = solicitud.pk
+
+        if tiene_cotizaciones:
+            solicitud.cotizaciones.filter(estado=Cotizacion.Estado.PENDIENTE).update(
+                estado=Cotizacion.Estado.RECHAZADA
+            )
+            solicitud.estado = Solicitud.Estado.CANCELADA
+            solicitud.save(update_fields=["estado"])
+            accion_auditoria = "cancelar_solicitud"
+        else:
+            solicitud.delete()
+            accion_auditoria = "eliminar_solicitud"
+
+        EventoAuditoria.objects.create(
+            actor=cliente,
+            accion=accion_auditoria,
+            entidad="Solicitud",
+            entidad_id=solicitud_pk,
+            datos={"tenia_cotizaciones": tiene_cotizaciones},
+        )
+        return accion_auditoria

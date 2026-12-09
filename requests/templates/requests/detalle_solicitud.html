@@ -1,0 +1,79 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Solicitud #{{ solicitud.pk }} · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    Cliente
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'requests/css/crear.css' %}">
+{% endblock %}
+
+{% block navigation %}
+    <a href="{% url 'dashboard' %}">Resumen</a>
+    <a href="{% url 'requests:crear_solicitud' %}">Nueva solicitud</a>
+    <a class="active" href="{% url 'dashboard' %}">Mis solicitudes</a>
+    <a href="{% url 'dashboard' %}">Mis órdenes</a>
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">DETALLE DE SOLICITUD</p>
+            <h1>Solicitud #{{ solicitud.pk }} · {{ solicitud.servicio }}</h1>
+            <p class="solicitud-subtitulo">
+                Estado: <strong>{{ solicitud.get_estado_display }}</strong> · Comuna: {{ solicitud.comuna }}
+            </p>
+        </div>
+        <a class="btn-volver-panel" href="{% url 'dashboard' %}">← Volver al panel</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <section class="tarjeta-formulario">
+        <p><strong>Descripción:</strong> {{ solicitud.descripcion }}</p>
+        <p><strong>Dirección:</strong> {{ solicitud.direccion }}</p>
+        {% if solicitud.precio_publicado %}
+            <p><strong>Tarifa referencial:</strong> ${{ solicitud.precio_publicado }}</p>
+        {% endif %}
+
+        {% if orden %}
+            <div class="mensaje-item">
+                Orden #{{ orden.pk }} creada en estado <strong>{{ orden.get_estado_display }}</strong> por ${{ orden.monto }} con {{ orden.maestro }}.
+            </div>
+        {% endif %}
+
+        <h2>Cotizaciones recibidas</h2>
+        {% for cot in cotizaciones %}
+            <article class="tarjeta-formulario">
+                <p><strong>Maestro:</strong> {{ cot.maestro }}</p>
+                <p><strong>Monto:</strong> ${{ cot.monto }}</p>
+                <p><strong>Horario:</strong> {{ cot.bloque.inicio|date:"d/m/Y H:i" }} - {{ cot.bloque.fin|date:"H:i" }}</p>
+                <p><strong>Estado:</strong> {{ cot.get_estado_display }} (vence {{ cot.vence_en|date:"d/m/Y H:i" }})</p>
+
+                {% if solicitud.estado == 'cotizada' and cot.estado == 'pendiente' and cot.vence_en > ahora %}
+                    <form method="post" action="{% url 'requests:detalle_solicitud' solicitud.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="cotizacion_id" value="{{ cot.pk }}">
+                        <button type="submit" class="btn-enviar-solicitud">Aceptar cotización</button>
+                    </form>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p class="solicitud-subtitulo">Aún no hay cotizaciones para esta solicitud.</p>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}

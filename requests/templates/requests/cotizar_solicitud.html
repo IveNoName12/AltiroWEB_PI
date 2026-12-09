@@ -1,0 +1,83 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Cotizar solicitud · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    Maestro
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'requests/css/crear.css' %}">
+{% endblock %}
+
+{% block navigation %}
+    <a href="{% url 'dashboard' %}">Resumen</a>
+    <a class="active" href="{% url 'dashboard' %}">Cotizaciones</a>
+    <a href="{% url 'dashboard' %}">Mis órdenes</a>
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">COTIZACIÓN DE SERVICIO</p>
+            <h1>Solicitud #{{ solicitud.id }} · {{ solicitud.servicio }}</h1>
+            <p class="solicitud-subtitulo">
+                Comuna: {{ solicitud.comuna }} · Tarifa referencial: ${{ solicitud.precio_publicado|default:"No indicada" }}
+            </p>
+        </div>
+        <a class="btn-volver-panel" href="{% url 'dashboard' %}">← Volver al panel</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <section class="tarjeta-formulario">
+        <p><strong>Descripción:</strong> {{ solicitud.descripcion }}</p>
+        {% if solicitud.direccion %}
+            <p><strong>Dirección:</strong> {{ solicitud.direccion }} ({{ solicitud.cliente_nombre }})</p>
+        {% else %}
+            <p class="solicitud-subtitulo">Los datos de contacto y dirección del cliente se habilitan al aceptar la orden.</p>
+        {% endif %}
+
+        <form method="post" action="{% url 'requests:cotizar_solicitud' solicitud.id %}" class="formulario-solicitud">
+            {% csrf_token %}
+
+            <div class="campo-grupo">
+                <label for="id_bloque">Bloque horario disponible</label>
+                <select id="id_bloque" name="bloque" required>
+                    <option value="">Selecciona un bloque</option>
+                    {% for bloque in bloques_libres %}
+                        <option value="{{ bloque.pk }}">
+                            {{ bloque.inicio|date:"d/m/Y H:i" }} - {{ bloque.fin|date:"H:i" }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="campo-grupo">
+                <label for="id_monto">Monto cotizado ($)</label>
+                <input type="number" id="id_monto" name="monto" min="0" step="1" value="{{ perfil.tarifa_base }}" required>
+            </div>
+
+            <div class="campo-grupo">
+                <label for="id_horas_vigencia">Vigencia de la cotización (horas)</label>
+                <input type="number" id="id_horas_vigencia" name="horas_vigencia" min="1" max="168" value="48" required>
+            </div>
+
+            <div class="acciones-formulario">
+                <button type="submit" class="btn-enviar-solicitud">Enviar cotización</button>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

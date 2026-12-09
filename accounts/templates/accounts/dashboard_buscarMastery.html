@@ -13,8 +13,8 @@
 <nav>
   <a href="{% url 'dashboard' %}">Resumen</a>
   <a class="active" href="{% url 'dashboard_buscar_maestros' %}">Buscar maestros</a>
-  <a href="#solicitudes">Mis solicitudes</a>
-  <a href="#ordenes">Mis órdenes</a>
+  <a href="{% url 'requests:mis_solicitudes' %}">Mis solicitudes</a>
+  <a href="#">Mis órdenes</a>
 </nav>
 {% endblock %}
 

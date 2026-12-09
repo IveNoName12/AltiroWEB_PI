@@ -1,0 +1,107 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Mis solicitudes · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    Cliente
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'requests/css/crear.css' %}">
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+
+{% endblock %}
+
+{% block navigation %}
+    <a  href="{% url 'dashboard' %}">Resumen</a>
+  <a href="{% url 'dashboard_buscar_maestros' %}">Buscar maestros</a>
+  <a class="active" href="{% url 'requests:mis_solicitudes' %}">Mis solicitudes</a>
+  <a href="#">Mis órdenes</a>
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">ÁREA DEL USUARIO</p>
+            <h1>Mis solicitudes</h1>
+            <p class="solicitud-subtitulo">Revisa tus trabajos publicados, compara cotizaciones, edita o elimina solicitudes pendientes.</p>
+        </div>
+        <a class="btn-nav-accion btn-primario" href="{% url 'requests:crear_solicitud' %}">+ Nueva solicitud</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if solicitudes %}
+        <section class="lista-solicitudes">
+            {% for sol in solicitudes %}
+                <article class="tarjeta-solicitud-item">
+                    <div class="solicitud-item-cabecera">
+                        <div>
+                            <span class="solicitud-folio">Solicitud #{{ sol.pk }}</span>
+                            <h2>{{ sol.servicio.nombre }}</h2>
+                            <p class="solicitud-meta">
+                                {{ sol.comuna.nombre }} · Publicada el {{ sol.creada_en|date:"d/m/Y H:i" }}
+                                {% if sol.precio_publicado %} · Ref: ${{ sol.precio_publicado }}{% endif %}
+                            </p>
+                        </div>
+                        <span class="badge-solicitud estado-{{ sol.estado }}">
+                            {{ sol.get_estado_display }}
+                        </span>
+                    </div>
+
+                    <p class="solicitud-descripcion">{{ sol.descripcion }}</p>
+                    <p class="solicitud-direccion"><strong>Dirección:</strong> {{ sol.direccion }}</p>
+
+                    <div class="solicitud-item-pie">
+                        <span class="cotizaciones-contador">
+                            Cotizaciones recibidas: <strong>{{ sol.cotizaciones.count }}</strong>
+                        </span>
+
+                        <div class="barra-botones">
+                            <a href="{% url 'requests:detalle_solicitud' sol.pk %}" class="btn-nav-accion">
+                                Ver / Cotizaciones
+                            </a>
+
+                            {% if sol.estado == 'abierta' or sol.estado == 'cotizada' %}
+                                <a href="{% url 'requests:editar_solicitud' sol.pk %}" class="btn-nav-accion">
+                                    Editar
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'requests:eliminar_solicitud' sol.pk %}"
+                                    class="form-inline-accion"
+                                    onsubmit="return confirm('¿Seguro que deseas eliminar la solicitud #{{ sol.pk }}?');"
+                                >
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-nav-accion btn-peligro">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </section>
+    {% else %}
+        <section class="tarjeta-formulario">
+            <h2>Todavía no tienes solicitudes</h2>
+            <p class="solicitud-subtitulo">Publica tu primer trabajo para empezar a recibir cotizaciones de maestros verificados.</p>
+            <div class="barra-botones">
+                <a class="btn-nav-accion btn-primario" href="{% url 'requests:crear_solicitud' %}">+ Crear mi primera solicitud</a>
+            </div>
+        </section>
+    {% endif %}
+</main>
+{% endblock %}
