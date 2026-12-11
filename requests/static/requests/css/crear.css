@@ -255,14 +255,36 @@
 }
 
 .btn-nav-accion.btn-peligro {
-  border-color: #fecaca;
-  color: #dc2626;
-  background-color: #fff5f5;
+  padding: 0.7rem 1.35rem;
+  border: none;
+  border-radius: 8px;
+  background-color: #d61717;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-nav-accion {
+  padding: 0.7rem 1.35rem;
+  border: none;
+  border-radius: 8px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  margin-right: 0.5rem;
+}
+
+.btn-nav-accion:hover {
+  background-color: #1d4ed8;
 }
 
 .btn-nav-accion.btn-peligro:hover {
-  background-color: #fee2e2;
-  border-color: #f87171;
+  background-color: #9e0e0e;
+  border-color: #b34242;
 }
 
 .acciones-formulario {
