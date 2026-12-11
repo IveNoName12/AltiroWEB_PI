@@ -16,8 +16,10 @@
 
 {% block navigation %}
     <a href="{% url 'dashboard' %}">Resumen</a>
-    <a class="active" href="{% url 'dashboard' %}">Cotizaciones</a>
-    <a href="{% url 'dashboard' %}">Mis órdenes</a>
+    <a href="#perfil">Mi perfil</a>
+    <a href="{% url 'requests:disponibilidad_maestro' %}">Disponibilidad</a>
+    <a class="active" href="{% url 'requests:cotizaciones_maestro' %}">Cotizaciones</a>
+    <a href="{% url 'requests:mis_ordenes' %}">Órdenes</a>
 {% endblock %}
 
 {% block content %}

@@ -1,0 +1,143 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Orden #{{ orden.pk }} · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    {% if es_maestro %}Maestro{% else %}Cliente{% endif %}
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'requests/css/crear_solicitud.css' %}">
+{% endblock %}
+
+{% block navigation %}
+    <a href="{% url 'dashboard' %}">Resumen</a>
+    {% if not es_maestro %}
+        <a href="{% url 'masters_list' %}">Buscar maestros</a>
+        <a href="{% url 'requests:mis_solicitudes' %}">Mis solicitudes</a>
+    {% endif %}
+    <a class="active" href="{% url 'requests:mis_ordenes' %}">Mis órdenes</a>
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">DETALLE DE ORDEN</p>
+            <h1>Orden #{{ orden.pk }} · {{ orden.solicitud.servicio.nombre }}</h1>
+            <p class="solicitud-subtitulo">
+                Estado: <strong>{{ orden.get_estado_display }}</strong> · Monto: ${{ orden.monto }}
+            </p>
+        </div>
+        <a class="btn-volver-panel" href="{% url 'requests:mis_ordenes' %}">← Volver a Mis órdenes</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <section class="tarjeta-formulario">
+        <p><strong>Cliente:</strong> {{ orden.cliente.get_full_name|default:orden.cliente.email }}</p>
+        <p><strong>Maestro:</strong> {{ orden.maestro }}</p>
+        <p><strong>Dirección:</strong> {{ orden.solicitud.direccion }} ({{ orden.solicitud.comuna.nombre }})</p>
+        <p><strong>Horario reservado:</strong> {{ orden.bloque.inicio|date:"d/m/Y H:i" }} - {{ orden.bloque.fin|date:"H:i" }}</p>
+        <p><strong>Descripción del trabajo:</strong> {{ orden.solicitud.descripcion }}</p>
+
+        {% if orden.estado == 'reservada' or orden.estado == 'en_proceso' %}
+            <div class="barra-botones">
+                {% if es_maestro and orden.estado == 'reservada' %}
+                    <form method="post" action="{% url 'requests:detalle_orden' orden.pk %}" class="form-inline-accion">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="cambiar_estado">
+                        <input type="hidden" name="nuevo_estado" value="en_proceso">
+                        <button type="submit" class="btn-nav-accion btn-primario">Iniciar trabajo</button>
+                    </form>
+                {% endif %}
+
+                {% if es_maestro and orden.estado == 'en_proceso' %}
+                    <form method="post" action="{% url 'requests:detalle_orden' orden.pk %}" class="form-inline-accion">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="cambiar_estado">
+                        <input type="hidden" name="nuevo_estado" value="completada">
+                        <button type="submit" class="btn-nav-accion btn-primario">Marcar como completada</button>
+                    </form>
+                {% endif %}
+
+                <form
+                    method="post"
+                    action="{% url 'requests:detalle_orden' orden.pk %}"
+                    class="form-inline-accion"
+                    onsubmit="return confirm('¿Seguro que deseas cancelar esta orden? Se liberará el bloque horario.');"
+                >
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="cambiar_estado">
+                    <input type="hidden" name="nuevo_estado" value="cancelada">
+                    <button type="submit" class="btn-nav-accion btn-peligro">Cancelar orden</button>
+                </form>
+            </div>
+        {% endif %}
+    </section>
+
+    {% if orden.estado == 'completada' %}
+        <section class="tarjeta-formulario" style="margin-top: 1.25rem;">
+            <h2>Evaluación del servicio</h2>
+
+            {% if not ya_evaluo %}
+                <form method="post" action="{% url 'requests:detalle_orden' orden.pk %}" class="formulario-solicitud">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="evaluar">
+
+                    <div class="campo-grupo">
+                        <label for="id_puntaje">Calificación (1 a 5 estrellas)</label>
+                        <select id="id_puntaje" name="puntaje" required>
+                            <option value="5">5 - Excelente</option>
+                            <option value="4">4 - Muy bueno</option>
+                            <option value="3">3 - Aceptable</option>
+                            <option value="2">2 - Regular</option>
+                            <option value="1">1 - Deficiente</option>
+                        </select>
+                    </div>
+
+                    <div class="campo-grupo">
+                        <label for="id_comentario">Comentario</label>
+                        <textarea id="id_comentario" name="comentario" rows="3" placeholder="Comparte tu experiencia con este servicio..."></textarea>
+                    </div>
+
+                    <div class="campo-grupo">
+                        <label>
+                            <input type="checkbox" name="es_reclamo"> Marcar como reclamo formal
+                        </label>
+                    </div>
+
+                    <div class="acciones-formulario">
+                        <button type="submit" class="btn-enviar-solicitud">Enviar evaluación</button>
+                    </div>
+                </form>
+            {% else %}
+                <p class="solicitud-subtitulo">Ya registraste tu evaluación para esta orden.</p>
+            {% endif %}
+
+            {% for ev in evaluaciones %}
+                <article class="tarjeta-solicitud-item">
+                    <p>
+                        <strong>{{ ev.evaluador.get_full_name|default:ev.evaluador.email }}</strong>
+                        calificó con <strong>{{ ev.puntaje }}/5</strong>
+                        {% if ev.es_reclamo %}<span class="badge-solicitud estado-cancelada">Reclamo</span>{% endif %}
+                    </p>
+                    {% if ev.comentario %}
+                        <p class="solicitud-descripcion">{{ ev.comentario }}</p>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

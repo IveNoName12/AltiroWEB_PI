@@ -1,0 +1,87 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Mis órdenes · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    {% if es_maestro %}Maestro{% else %}Cliente{% endif %}
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'requests/css/crear_solicitud.css' %}">
+{% endblock %}
+
+{% block navigation %}
+    <a  href="{% url 'dashboard' %}">Resumen</a>
+    <a href="{% url 'dashboard_buscar_maestros' %}">Buscar maestros</a>
+    <a  href="{% url 'requests:mis_solicitudes' %}">Mis solicitudes</a>
+    <a class="active" href="{% url 'requests:mis_ordenes' %}">Mis órdenes</a>
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">GESTIÓN DE TRABAJOS</p>
+            <h1>Mis órdenes</h1>
+            <p class="solicitud-subtitulo">Controla el avance de tus servicios confirmados, finaliza trabajos y deja evaluaciones.</p>
+        </div>
+        <a class="btn-volver-panel" href="{% url 'dashboard' %}">← Volver al panel</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if ordenes %}
+        <section class="lista-solicitudes">
+            {% for orden in ordenes %}
+                <article class="tarjeta-solicitud-item">
+                    <div class="solicitud-item-cabecera">
+                        <div>
+                            <span class="solicitud-folio">Orden #{{ orden.pk }} · Solicitud #{{ orden.solicitud.pk }}</span>
+                            <h2>{{ orden.solicitud.servicio.nombre }}</h2>
+                            <p class="solicitud-meta">
+                                {{ orden.solicitud.comuna.nombre }} · Bloque: {{ orden.bloque.inicio|date:"d/m/Y H:i" }} - {{ orden.bloque.fin|date:"H:i" }}
+                            </p>
+                        </div>
+                        <span class="badge-solicitud estado-{{ orden.estado }}">
+                            {{ orden.get_estado_display }}
+                        </span>
+                    </div>
+
+                    <p class="solicitud-direccion">
+                        <strong>Cliente:</strong> {{ orden.cliente.get_full_name|default:orden.cliente.email }} ·
+                        <strong>Maestro:</strong> {{ orden.maestro }} ·
+                        <strong>Monto acordado:</strong> ${{ orden.monto }}
+                    </p>
+
+                    <div class="solicitud-item-pie">
+                        <span class="cotizaciones-contador">
+                            Dirección: <strong>{{ orden.solicitud.direccion }}</strong>
+                        </span>
+
+                        <div class="barra-botones">
+                            <a href="{% url 'requests:detalle_orden' orden.pk %}" class="btn-nav-accion btn-primario">
+                                Gestionar orden
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </section>
+    {% else %}
+        <section class="tarjeta-formulario">
+            <h2>Aún no tienes órdenes registradas</h2>
+            <p class="solicitud-subtitulo">Cuando se acepte una cotización, la orden aparecerá aquí con los datos de contacto y horario reservado.</p>
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

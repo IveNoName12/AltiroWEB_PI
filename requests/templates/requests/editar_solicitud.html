@@ -16,9 +16,9 @@
 
 {% block navigation %}
     <a href="{% url 'dashboard' %}">Resumen</a>
-  <a href="{% url 'dashboard_buscar_maestros' %}">Buscar maestros</a>
-  <a class="active" href="{% url 'requests:mis_solicitudes' %}">Mis solicitudes</a>
-  <a href="#">Mis órdenes</a>
+    <a href="{% url 'dashboard_buscar_maestros' %}">Buscar maestros</a>
+    <a class="active" href="{% url 'requests:mis_solicitudes' %}">Mis solicitudes</a>
+    <a href="{% url 'requests:mis_ordenes' %}">Mis órdenes</a>
 {% endblock %}
 
 {% block content %}

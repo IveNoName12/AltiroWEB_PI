@@ -8,7 +8,110 @@ from commissions.models import Comision
 from .models import Cotizacion, Orden, Solicitud
 from datetime import timedelta
 from scheduling.models import BloqueDisponibilidad
+from .models import Cotizacion, Orden, ReclamoEvaluacion, Solicitud
 
+
+def cambiar_estado_orden(*, orden_id, usuario, nuevo_estado):
+    """Gestiona la transición de estado de la Orden (reservada -> en_proceso -> completada / cancelada)."""
+    transiciones_permitidas = {
+        Orden.Estado.RESERVADA: {Orden.Estado.EN_PROCESO, Orden.Estado.CANCELADA},
+        Orden.Estado.EN_PROCESO: {Orden.Estado.COMPLETADA, Orden.Estado.CANCELADA},
+        Orden.Estado.COMPLETADA: set(),
+        Orden.Estado.CANCELADA: set(),
+    }
+
+    with transaction.atomic():
+        orden = (
+            Orden.objects.select_for_update()
+            .select_related("solicitud", "cotizacion", "bloque", "maestro", "maestro__usuario", "cliente")
+            .get(pk=orden_id)
+        )
+        es_cliente = orden.cliente_id == usuario.id
+        es_maestro = orden.maestro.usuario_id == usuario.id
+
+        if not (es_cliente or es_maestro):
+            raise PermissionDenied("No tienes permisos sobre esta orden.")
+
+        if nuevo_estado not in transiciones_permitidas.get(orden.estado, set()):
+            raise ValidationError("Transición de estado no permitida para esta orden.")
+
+        if nuevo_estado in {Orden.Estado.EN_PROCESO, Orden.Estado.COMPLETADA} and not es_maestro:
+            raise PermissionDenied("Solo el maestro asignado puede iniciar o finalizar el trabajo.")
+
+        orden.estado = nuevo_estado
+        orden.save(update_fields=["estado"])
+
+        if nuevo_estado == Orden.Estado.COMPLETADA:
+            orden.solicitud.estado = Solicitud.Estado.CERRADA
+            orden.solicitud.save(update_fields=["estado"])
+
+        elif nuevo_estado == Orden.Estado.CANCELADA:
+            orden.bloque.reservado = False
+            orden.bloque.save(update_fields=["reservado"])
+            orden.solicitud.estado = Solicitud.Estado.CANCELADA
+            orden.solicitud.save(update_fields=["estado"])
+
+        EventoAuditoria.objects.create(
+            actor=usuario,
+            accion=f"orden_{nuevo_estado}",
+            entidad="Orden",
+            entidad_id=orden.pk,
+            datos={"nuevo_estado": nuevo_estado},
+        )
+        return orden
+
+
+def registrar_evaluacion_orden(*, orden_id, evaluador, puntaje, comentario="", es_reclamo=False):
+    """Permite que cliente o maestro evalúe una orden completada una única vez."""
+    comentario = (comentario or "").strip()
+    try:
+        puntaje_int = int(puntaje)
+    except (TypeError, ValueError):
+        raise ValidationError("El puntaje debe ser un número entero entre 1 y 5.")
+
+    if not (1 <= puntaje_int <= 5):
+        raise ValidationError("El puntaje debe estar entre 1 y 5.")
+
+    with transaction.atomic():
+        orden = (
+            Orden.objects.select_for_update()
+            .select_related("cliente", "maestro", "maestro__usuario")
+            .get(pk=orden_id)
+        )
+        if orden.estado != Orden.Estado.COMPLETADA:
+            raise ValidationError("Solo se pueden evaluar órdenes completadas.")
+
+        if evaluador.id == orden.cliente_id:
+            evaluado = orden.maestro.usuario
+        elif evaluador.id == orden.maestro.usuario_id:
+            evaluado = orden.cliente
+        else:
+            raise PermissionDenied("No participaste en esta orden.")
+
+        if ReclamoEvaluacion.objects.filter(orden=orden, evaluador=evaluador).exists():
+            raise ValidationError("Ya registraste una evaluación para esta orden.")
+
+        evaluacion = ReclamoEvaluacion.objects.create(
+            orden=orden,
+            evaluador=evaluador,
+            evaluado=evaluado,
+            puntaje=puntaje_int,
+            comentario=comentario,
+            es_reclamo=bool(es_reclamo),
+        )
+
+        EventoAuditoria.objects.create(
+            actor=evaluador,
+            accion="evaluar_orden",
+            entidad="ReclamoEvaluacion",
+            entidad_id=evaluacion.pk,
+            datos={
+                "orden_id": orden.pk,
+                "puntaje": puntaje_int,
+                "es_reclamo": bool(es_reclamo),
+            },
+        )
+        return evaluacion
 
 def crear_cotizacion(*, solicitud_id, maestro, bloque_id, monto, horas_vigencia=48):
     """Crea una cotización del maestro sobre una solicitud abierta o cotizada."""

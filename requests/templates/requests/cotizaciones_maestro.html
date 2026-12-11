@@ -1,0 +1,94 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Cotizaciones · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    Maestro
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'requests/css/crear_solicitud.css' %}">
+{% endblock %}
+
+{% block navigation %}
+    <a href="{% url 'dashboard' %}">Resumen</a>
+    <a href="#perfil">Mi perfil</a>
+    <a href="{% url 'requests:disponibilidad_maestro' %}">Disponibilidad</a>
+    <a class="active" href="{% url 'requests:cotizaciones_maestro' %}">Cotizaciones</a>
+    <a href="{% url 'requests:mis_ordenes' %}">Órdenes</a>
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">PANEL DE TRABAJO · MAESTRO</p>
+            <h1>Cotizaciones y solicitudes abiertas</h1>
+            <p class="solicitud-subtitulo">Envía cotizaciones en solicitudes abiertas y revisa el estado de las que ya enviaste.</p>
+        </div>
+        <a class="btn-volver-panel" href="{% url 'requests:disponibilidad_maestro' %}">Gestionar disponibilidad</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <h2>Solicitudes disponibles para cotizar</h2>
+    <section class="lista-solicitudes">
+        {% for sol in solicitudes_disponibles %}
+            <article class="tarjeta-solicitud-item">
+                <div class="solicitud-item-cabecera">
+                    <div>
+                        <span class="solicitud-folio">Solicitud #{{ sol.id }}</span>
+                        <h2>{{ sol.servicio }}</h2>
+                        <p class="solicitud-meta">
+                            Comuna: {{ sol.comuna }}
+                            {% if sol.precio_publicado %} · Ref: ${{ sol.precio_publicado }}{% endif %}
+                        </p>
+                    </div>
+                    <span class="badge-solicitud estado-{{ sol.estado }}">{{ sol.estado }}</span>
+                </div>
+                <p class="solicitud-descripcion">{{ sol.descripcion }}</p>
+                <div class="solicitud-item-pie">
+                    <span class="cotizaciones-contador">Datos privados ocultos hasta aceptar orden</span>
+                    <a href="{% url 'requests:cotizar_solicitud' sol.id %}" class="btn-nav-accion btn-primario">Cotizar</a>
+                </div>
+            </article>
+        {% empty %}
+            <div class="tarjeta-formulario">
+                <p class="solicitud-subtitulo">No hay solicitudes pendientes por cotizar en este momento.</p>
+            </div>
+        {% endfor %}
+    </section>
+
+    <h2 style="margin-top: 1.75rem;">Mis cotizaciones enviadas</h2>
+    <section class="lista-solicitudes">
+        {% for cot in cotizaciones_enviadas %}
+            <article class="tarjeta-solicitud-item">
+                <div class="solicitud-item-cabecera">
+                    <div>
+                        <span class="solicitud-folio">Cotización #{{ cot.pk }} · Solicitud #{{ cot.solicitud.pk }}</span>
+                        <h2>{{ cot.solicitud.servicio.nombre }} — ${{ cot.monto }}</h2>
+                        <p class="solicitud-meta">
+                            {{ cot.solicitud.comuna.nombre }} · Bloque: {{ cot.bloque.inicio|date:"d/m/Y H:i" }} - {{ cot.bloque.fin|date:"H:i" }} · Vence: {{ cot.vence_en|date:"d/m/Y H:i" }}
+                        </p>
+                    </div>
+                    <span class="badge-solicitud estado-{{ cot.estado }}">{{ cot.get_estado_display }}</span>
+                </div>
+            </article>
+        {% empty %}
+            <div class="tarjeta-formulario">
+                <p class="solicitud-subtitulo">Aún no has enviado cotizaciones.</p>
+            </div>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}

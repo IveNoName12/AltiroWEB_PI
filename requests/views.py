@@ -11,10 +11,12 @@ from django.views.decorators.http import require_GET, require_POST
 
 from catalog.models import Comuna, Servicio
 from scheduling.models import BloqueDisponibilidad
-from .models import Cotizacion, Solicitud
+from .models import Cotizacion, Orden, Solicitud
 from .services import (
     aceptar_cotizacion,
+    cambiar_estado_orden,
     crear_solicitud,
+    registrar_evaluacion_orden,
     serializar_solicitud_para_maestro,
 )
 
@@ -28,6 +30,101 @@ from .services import (
     eliminar_solicitud,
     serializar_solicitud_para_maestro,
 )
+
+from django.db.models import Q
+from datetime import datetime
+from django.utils import timezone
+
+
+@login_required
+def disponibilidad_maestro_view(request):
+    perfil = getattr(request.user, "perfil_maestro", None)
+    if not perfil:
+        raise PermissionDenied("Solo los maestros pueden gestionar disponibilidad.")
+
+    if request.method == "POST":
+        inicio_str = request.POST.get("inicio", "").strip()
+        fin_str = request.POST.get("fin", "").strip()
+        try:
+            inicio_naive = datetime.fromisoformat(inicio_str)
+            fin_naive = datetime.fromisoformat(fin_str)
+            tz = timezone.get_current_timezone()
+            inicio_dt = timezone.make_aware(inicio_naive, tz) if timezone.is_naive(inicio_naive) else inicio_naive
+            fin_dt = timezone.make_aware(fin_naive, tz) if timezone.is_naive(fin_naive) else fin_naive
+
+            if fin_dt <= inicio_dt:
+                raise ValidationError("La hora de fin debe ser posterior a la de inicio.")
+            if inicio_dt <= timezone.now():
+                raise ValidationError("El bloque debe iniciar en el futuro.")
+
+            bloque = BloqueDisponibilidad(maestro=perfil, inicio=inicio_dt, fin=fin_dt)
+            bloque.full_clean()
+            bloque.save()
+        except ValueError:
+            messages.error(request, "Ingresa fechas y horas válidas.")
+        except ValidationError as exc:
+            msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
+            messages.error(request, msg)
+        else:
+            messages.success(request, "Bloque horario agregado a tu agenda.")
+            return redirect("requests:disponibilidad_maestro")
+
+    bloques = BloqueDisponibilidad.objects.filter(maestro=perfil).order_by("inicio")
+    return render(
+        request,
+        "requests/disponibilidad_maestro.html",
+        {"bloques": bloques, "perfil": perfil},
+    )
+
+
+@login_required
+@require_POST
+def eliminar_bloque_maestro_view(request, bloque_id):
+    perfil = getattr(request.user, "perfil_maestro", None)
+    if not perfil:
+        raise PermissionDenied("Solo los maestros pueden eliminar bloques.")
+
+    bloque = get_object_or_404(BloqueDisponibilidad, pk=bloque_id, maestro=perfil)
+    if bloque.reservado:
+        messages.error(request, "No puedes eliminar un bloque que ya está reservado por una orden.")
+    elif bloque.cotizaciones.exists() or bloque.solicitudes.exists():
+        messages.error(request, "No puedes eliminar un bloque asociado a solicitudes o cotizaciones.")
+    else:
+        bloque.delete()
+        messages.success(request, "Bloque horario eliminado.")
+    return redirect("requests:disponibilidad_maestro")
+
+
+@login_required
+def cotizaciones_maestro_view(request):
+    perfil = getattr(request.user, "perfil_maestro", None)
+    if not perfil:
+        raise PermissionDenied("Solo los maestros pueden acceder a cotizaciones.")
+
+    cotizaciones_enviadas = (
+        Cotizacion.objects.filter(maestro=perfil)
+        .select_related("solicitud", "solicitud__servicio", "solicitud__comuna", "bloque")
+        .order_by("-creada_en")
+    )
+    ids_ya_cotizadas = cotizaciones_enviadas.values_list("solicitud_id", flat=True)
+
+    solicitudes_disponibles_qs = (
+        Solicitud.objects.filter(estado__in=[Solicitud.Estado.ABIERTA, Solicitud.Estado.COTIZADA])
+        .exclude(pk__in=ids_ya_cotizadas)
+        .select_related("servicio", "comuna", "cliente")
+        .order_by("-creada_en")
+    )
+    solicitudes_disponibles = [serializar_solicitud_para_maestro(s) for s in solicitudes_disponibles_qs]
+
+    return render(
+        request,
+        "requests/cotizaciones_maestro.html",
+        {
+            "perfil": perfil,
+            "cotizaciones_enviadas": cotizaciones_enviadas,
+            "solicitudes_disponibles": solicitudes_disponibles,
+        },
+    )
 
 
 @login_required
@@ -303,3 +400,85 @@ def solicitudes_pendientes_maestro_view(request):
     ).select_related("servicio", "comuna", "cliente")
     data = [serializar_solicitud_para_maestro(s) for s in solicitudes]
     return JsonResponse({"solicitudes": data}, status=200)
+
+@login_required
+def mis_ordenes_view(request):
+    ordenes = (
+        Orden.objects.filter(Q(cliente=request.user) | Q(maestro__usuario=request.user))
+        .select_related("solicitud", "solicitud__servicio", "solicitud__comuna", "cliente", "maestro", "maestro__usuario", "bloque")
+        .order_by("-creada_en")
+    )
+    es_maestro = hasattr(request.user, "perfil_maestro")
+    return render(
+        request,
+        "requests/mis_ordenes.html",
+        {"ordenes": ordenes, "es_maestro": es_maestro},
+    )
+
+
+@login_required
+def detalle_orden_view(request, orden_id):
+    orden = get_object_or_404(
+        Orden.objects.select_related(
+            "solicitud",
+            "solicitud__servicio",
+            "solicitud__comuna",
+            "cliente",
+            "maestro",
+            "maestro__usuario",
+            "bloque",
+        ),
+        Q(cliente=request.user) | Q(maestro__usuario=request.user),
+        pk=orden_id,
+    )
+    es_maestro = orden.maestro.usuario_id == request.user.id
+    evaluaciones = orden.evaluaciones.select_related("evaluador", "evaluado").order_by("creado_en")
+    ya_evaluo = evaluaciones.filter(evaluador=request.user).exists()
+
+    if request.method == "POST":
+        accion = request.POST.get("accion", "").strip()
+
+        if accion == "cambiar_estado":
+            nuevo_estado = request.POST.get("nuevo_estado", "").strip()
+            try:
+                cambiar_estado_orden(
+                    orden_id=orden.pk,
+                    usuario=request.user,
+                    nuevo_estado=nuevo_estado,
+                )
+            except (PermissionDenied, ValidationError) as exc:
+                msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
+                messages.error(request, msg)
+            else:
+                messages.success(request, "Estado de la orden actualizado correctamente.")
+            return redirect("requests:detalle_orden", orden_id=orden.pk)
+
+        if accion == "evaluar":
+            puntaje = request.POST.get("puntaje")
+            comentario = request.POST.get("comentario", "")
+            es_reclamo = request.POST.get("es_reclamo") == "on"
+            try:
+                registrar_evaluacion_orden(
+                    orden_id=orden.pk,
+                    evaluador=request.user,
+                    puntaje=puntaje,
+                    comentario=comentario,
+                    es_reclamo=es_reclamo,
+                )
+            except (PermissionDenied, ValidationError) as exc:
+                msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
+                messages.error(request, msg)
+            else:
+                messages.success(request, "Evaluación registrada correctamente.")
+            return redirect("requests:detalle_orden", orden_id=orden.pk)
+
+    return render(
+        request,
+        "requests/detalle_orden.html",
+        {
+            "orden": orden,
+            "es_maestro": es_maestro,
+            "evaluaciones": evaluaciones,
+            "ya_evaluo": ya_evaluo,
+        },
+    )

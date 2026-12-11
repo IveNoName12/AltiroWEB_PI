@@ -1,75 +1,151 @@
 # AlTiro
 
-AlTiro es una aplicación web construida con Django para conectar clientes con
-maestros y especialistas de servicios domiciliarios. El proyecto incluye
-registro por roles, postulación y curaduría de maestros, solicitudes de
-servicio, cotizaciones, órdenes, disponibilidad, comisiones y auditoría.
+AlTiro es una aplicación web desarrollada con Django para conectar a clientes
+con maestros y especialistas de servicios domiciliarios.
+
+Incluye registro por roles, postulación y curaduría de profesionales,
+solicitudes de servicio, cotizaciones, órdenes, disponibilidad, comisiones,
+auditoría y evaluación de servicios.
 
 ## Funcionalidades
 
 ### Clientes
 
-- Crear una cuenta.
-- Crear, editar, cancelar o eliminar solicitudes de servicio.
-- Consultar las cotizaciones recibidas.
-- Aceptar una cotización vigente.
-- Revisar el estado de solicitudes y órdenes desde el panel.
+- Crear una cuenta y acceder a su panel.
+- Crear, editar, cancelar o eliminar solicitudes.
+- Consultar cotizaciones y aceptar una oferta vigente.
+- Revisar solicitudes y órdenes asociadas a su cuenta.
+- Buscar maestros aprobados.
 
 ### Maestros
 
 - Postularse desde el formulario de oferta de servicios.
-- Subir una foto de su carné.
-- Esperar la aprobación o revisión de un moderador.
-- Consultar solicitudes abiertas o cotizadas.
-- Enviar cotizaciones con un bloque disponible y una vigencia configurable.
-- Consultar cotizaciones y órdenes desde el panel.
+- Subir una foto de carné validada como JPG o PNG.
+- Esperar la aprobación, suspensión o rechazo de su perfil.
+- Consultar solicitudes disponibles y enviar cotizaciones.
+- Administrar bloques de disponibilidad y revisar cotizaciones u órdenes.
 
-### Moderadores y administradores
+### Curadores y administradores
 
 - Revisar postulaciones pendientes.
-- Consultar la foto privada del carné mediante un enlace protegido.
-- Aprobar, rechazar, suspender, reintegrar o eliminar perfiles.
-- Exigir una licencia SEC vigente para especialidades de gas o electricidad.
-- Administrar los datos mediante Django Admin.
+- Consultar documentos privados de identificación mediante enlaces protegidos.
+- Aprobar, rechazar, suspender, reintegrar o eliminar postulaciones.
+- Exigir licencias SEC vigentes para especialidades eléctricas o de gas.
+- Administrar usuarios, modelos y datos desde Django Admin.
+
+## Tecnologías
+
+- Python
+- Django 5.2
+- SQLite para desarrollo
+- PostgreSQL como opción opcional
+- Pillow para la validación de imágenes
+- HTML, CSS y JavaScript
 
 ## Arquitectura
 
-El proyecto es una aplicación monolítica Django con renderizado de plantillas
-en el servidor:
+El proyecto utiliza una arquitectura monolítica Django con renderizado de
+plantillas en el servidor:
 
-- `altiroWeb/`: configuración general, rutas principales y entradas WSGI/ASGI.
-- `core/`: página de inicio y página 404 personalizada.
-- `logIn/`: registro, inicio y cierre de sesión.
-- `accounts/`: perfiles de usuario, paneles por rol y curaduría.
-- `join/`: formulario de postulación de maestros.
-- `masters/`: perfiles profesionales y licencias.
-- `lookMasters/`: catálogo público de maestros.
-- `catalog/`: servicios, comunas y datos de demostración.
-- `requests/`: solicitudes, cotizaciones, órdenes y reclamos/evaluaciones.
-- `scheduling/`: bloques de disponibilidad.
-- `commissions/`: cálculo y registro de comisiones e IVA.
-- `audit/`: registro de eventos relevantes.
-- `about/`: información general del servicio.
+```text
+altiroWeb/       Configuración y rutas principales
+core/            Página de inicio y página 404
+logIn/           Registro, inicio y cierre de sesión
+accounts/        Usuarios, roles, paneles y curaduría
+join/            Postulación de maestros
+masters/         Perfiles profesionales y licencias
+lookMasters/     Catálogo público de maestros
+catalog/         Servicios, comunas y datos de demostración
+requests/        Solicitudes, cotizaciones, órdenes y evaluaciones
+scheduling/      Bloques de disponibilidad
+commissions/     Comisiones e IVA
+audit/           Registro de eventos relevantes
+about/           Página informativa
+```
 
-Django ORM y SQLite se usan por defecto. También puede configurarse PostgreSQL
-mediante variables de entorno.
+## Modelo de operación
 
-## Modelos principales
+1. El cliente crea una solicitud con servicio, comuna, dirección y descripción.
+2. Un maestro habilitado publica una cotización para un bloque disponible.
+3. La solicitud pasa de `abierta` a `cotizada`.
+4. El cliente acepta una cotización vigente.
+5. Se crea una orden y se reserva el bloque seleccionado.
+6. Las demás cotizaciones pendientes quedan rechazadas.
+7. Se registra la comisión, el IVA y el evento de auditoría.
 
-- `Usuario`: agrega el rol del usuario: cliente, maestro, curador o administrador.
-- `PerfilMaestro`: información profesional, estado de curaduría, actividad y
-  foto del carné.
-- `Licencia`: acreditaciones SEC u otras, vigencia y archivo asociado.
-- `Servicio` y `Comuna`: catálogo disponible y cobertura geográfica.
-- `Solicitud`: servicio requerido por un cliente, comuna, descripción, dirección
-  y estado.
-- `Cotizacion`: oferta de un maestro para una solicitud, monto, bloque y vigencia.
-- `Orden`: contratación aceptada, solicitud, cotización, participantes y bloque
-  reservado.
-- `BloqueDisponibilidad`: agenda de un maestro y estado de reserva.
-- `Comision`: monto base, comisión e IVA asociados a una orden.
-- `EventoAuditoria`: actor, acción, entidad y datos contextuales.
-- `ReclamoEvaluacion`: evaluación o reclamo asociado a una orden.
+La aceptación de una cotización se realiza dentro de una transacción para evitar
+dobles reservas y aceptaciones concurrentes. La comisión configurada es del
+12 % sobre el monto y el IVA es del 19 % sobre esa comisión.
+
+## Preparación en Windows
+
+Se requiere Python y el lanzador `py` de Windows.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed
+python manage.py runserver
+```
+
+También puede ejecutarse el asistente incluido:
+
+```powershell
+.\preparar_windows.bat
+```
+
+El script aplica las migraciones, carga los datos de demostración y inicia el
+servidor. Una vez iniciado, abre `http://127.0.0.1:8000/`.
+
+## Datos de demostración
+
+El comando `python manage.py seed` es idempotente y crea o actualiza:
+
+- Cinco comunas del Gran Concepción.
+- El servicio «Electricidad domiciliaria».
+- Un maestro aprobado con licencia SEC y un bloque disponible.
+- Un cliente de demostración.
+- Un moderador habilitado para Django Admin.
+
+| Rol | Usuario | Contraseña |
+| --- | --- | --- |
+| Maestro | `maestro.demo` | `AlTiro-demo-123!` |
+| Cliente | `cliente.demo` | `AlTiro-cliente-123!` |
+| Moderador | `moderador.demo` | `AlTiro-moderador-123!` |
+
+## Base de datos
+
+Sin variables de entorno adicionales, Django utiliza `db.sqlite3` ubicado en la
+raíz del proyecto.
+
+Para usar PostgreSQL, define `POSTGRES_DB` y, opcionalmente:
+
+| Variable | Valor predeterminado |
+| --- | --- |
+| `POSTGRES_USER` | `postgres` |
+| `POSTGRES_PASSWORD` | vacío |
+| `POSTGRES_HOST` | `localhost` |
+| `POSTGRES_PORT` | `5432` |
+
+Si `POSTGRES_DB` no está definido, la aplicación continúa usando SQLite.
+
+Ejemplo en PowerShell:
+
+```powershell
+$env:POSTGRES_DB="altiro"
+$env:POSTGRES_USER="postgres"
+$env:POSTGRES_PASSWORD="tu_clave"
+$env:POSTGRES_HOST="localhost"
+$env:POSTGRES_PORT="5432"
+python manage.py migrate
+python manage.py runserver
+```
+
+La zona horaria predeterminada es `America/Santiago`. Puede modificarse con la
+variable de entorno `TZ`.
 
 ## Rutas principales
 
@@ -86,136 +162,53 @@ mediante variables de entorno.
 | `/dashboard/buscar-maestros/` | Búsqueda de maestros desde el panel. |
 | `/dashboard/curaduria/` | Curaduría de postulaciones. |
 | `/curaduria/postulante/<id>/` | Detalle de una postulación. |
-| `/curaduria/postulante/<id>/carnet/` | Documento privado del postulante. |
-| `/solicitudes/` | Solicitudes del cliente autenticado. |
+| `/curaduria/postulante/<id>/carnet/` | Documento privado protegido. |
+| `/solicitudes/` | Solicitudes del usuario autenticado. |
 | `/solicitudes/nueva/` | Crear una solicitud. |
-| `/solicitudes/<id>/` | Detalle y cotizaciones de una solicitud. |
+| `/solicitudes/<id>/` | Detalle de una solicitud. |
 | `/solicitudes/<id>/editar/` | Editar una solicitud disponible. |
 | `/solicitudes/<id>/eliminar/` | Eliminar o cancelar una solicitud. |
 | `/solicitudes/<id>/cotizar/` | Enviar una cotización como maestro. |
 | `/solicitudes/pendientes-maestro/` | Solicitudes disponibles en formato JSON. |
-| `/cotizaciones/<id>/aceptar/` | Endpoint JSON para aceptar una cotización. |
+| `/solicitudes/ordenes/` | Órdenes del usuario autenticado. |
+| `/solicitudes/maestro/disponibilidad/` | Administración de bloques del maestro. |
+| `/solicitudes/maestro/cotizaciones/` | Cotizaciones emitidas por el maestro. |
+| `/cotizaciones/<id>/aceptar/` | Endpoint para aceptar una cotización. |
 | `/admin/` | Administración de Django. |
-
-## Flujo de solicitudes y cotizaciones
-
-1. Un cliente crea una solicitud seleccionando servicio, comuna, dirección y,
-   opcionalmente, un bloque horario.
-2. El cliente puede editar la solicitud mientras no tenga una orden aceptada.
-3. Un maestro habilitado consulta las solicitudes disponibles y publica una
-   cotización con su monto y vigencia.
-4. Una solicitud pasa de `abierta` a `cotizada` al recibir la primera cotización.
-5. El cliente acepta una cotización vigente desde el detalle de la solicitud.
-6. La operación crea una orden, reserva el bloque, rechaza las demás
-   cotizaciones pendientes, cambia los estados y registra comisión y auditoría.
-7. La operación se ejecuta dentro de una transacción para evitar reservas
-   duplicadas y usos concurrentes del mismo bloque.
-
-La aceptación calcula una comisión del 12 % sobre el monto y un IVA del 19 %
-sobre esa comisión.
-
-## Preparación en Windows
-
-Se requiere Python con el lanzador `py`.
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-py -m pip install -r requirements.txt
-py -m pip install Pillow
-py manage.py migrate
-py manage.py seed
-py manage.py runserver
-```
-
-La aplicación queda disponible en `http://127.0.0.1:8000/`.
-
-También puede ejecutarse `preparar_windows.bat`, que aplica las migraciones,
-carga los datos de demostración y levanta el servidor.
-
-Pillow es necesario para validar la foto del carné con el formulario de
-postulación. Actualmente no está incluido en `requirements.txt`, por lo que se
-instala por separado.
-
-## Datos de demostración
-
-El comando `py manage.py seed` es idempotente y crea:
-
-- Cinco comunas del Gran Concepción.
-- El servicio “Electricidad domiciliaria”.
-- Un maestro aprobado con licencia SEC y un bloque disponible.
-- Un cliente de demostración.
-- Un moderador habilitado para Django Admin.
-
-| Rol | Usuario | Contraseña |
-| --- | --- | --- |
-| Maestro | `maestro.demo` | `AlTiro-demo-123!` |
-| Cliente | `cliente.demo` | `AlTiro-cliente-123!` |
-| Moderador | `moderador.demo` | `AlTiro-moderador-123!` |
-
-## Base de datos
-
-Sin variables adicionales se utiliza `db.sqlite3` en la raíz del proyecto.
-
-Para usar PostgreSQL, define `POSTGRES_DB`. También se pueden configurar:
-
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_HOST`
-- `POSTGRES_PORT`
-
-Si `POSTGRES_DB` no está definido, la aplicación continúa usando SQLite.
-
-La zona horaria predeterminada es `America/Santiago` y puede modificarse con
-`TZ`.
 
 ## Dependencias
 
 - Django `>=5.2,<6`
 - `psycopg[binary] >=3.2,<4` para PostgreSQL
-- Pillow para imágenes de postulación
+- Pillow `>=11,<13` para formularios e imágenes
 
 ## Pruebas
 
-Las pruebas actuales cubren principalmente el flujo transaccional de solicitudes
-y aceptación de cotizaciones:
+Ejecuta la suite actual con:
 
 ```powershell
-py manage.py test requests
+python manage.py test
 ```
 
-Los casos verifican la creación de orden y comisión, la reserva del bloque, la
-protección de propiedad de la solicitud, la expiración de cotizaciones y la
-prevención de doble reserva.
+Para limitar la ejecución a las pruebas de solicitudes y cotizaciones:
 
-## Notas actuales
-
-- La búsqueda pública renderiza los perfiles aprobados y activos, pero varias
-  opciones visuales de filtrado todavía no están conectadas a la vista.
-- `pendientes-maestro/` y el endpoint de aceptación también están disponibles
-  como respuestas JSON.
-- Los modelos de reclamos y evaluaciones existen, aunque todavía no tienen un
-  flujo completo de interfaz.
-- La configuración actual es apta para desarrollo: usa `DEBUG=True`, permite
-  todos los hosts y tiene una clave secreta de respaldo. Debe endurecerse antes
-  de desplegar en producción.
-
-## Estructura del proyecto
-
-```text
-altiroWeb/       Configuración y rutas principales
-core/            Inicio y página 404
-accounts/        Roles, paneles y curaduría
-logIn/           Autenticación
-join/            Postulación de maestros
-masters/         Perfiles y licencias
-lookMasters/     Catálogo público
-catalog/         Servicios, comunas y seed
-requests/        Solicitudes, cotizaciones y órdenes
-scheduling/      Bloques de disponibilidad
-commissions/     Comisiones e IVA
-audit/           Eventos de auditoría
-about/           Página informativa
-manage.py        Comandos administrativos
-requirements.txt Dependencias Python
+```powershell
+python manage.py test requests
 ```
+
+Las pruebas cubren creación de órdenes y comisiones, reserva de bloques,
+protección de propiedad, expiración de cotizaciones y prevención de reservas
+duplicadas.
+
+## Producción
+
+La configuración actual está orientada a desarrollo:
+
+- `DEBUG=True`
+- `ALLOWED_HOSTS=['*']`
+- Clave secreta de respaldo incluida en el código
+- Backend de correo de consola
+
+Antes de desplegar, define una clave secreta mediante `DJANGO_SECRET_KEY`,
+restringe `ALLOWED_HOSTS`, desactiva `DEBUG` y configura HTTPS, archivos
+estáticos y almacenamiento persistente de archivos privados.

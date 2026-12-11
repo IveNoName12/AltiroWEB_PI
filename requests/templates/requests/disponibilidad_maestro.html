@@ -1,0 +1,88 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Disponibilidad · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    Maestro
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'requests/css/crear_solicitud.css' %}">
+{% endblock %}
+
+{% block navigation %}
+    <a href="{% url 'dashboard' %}">Resumen</a>
+    <a href="#perfil">Mi perfil</a>
+    <a class="active" href="{% url 'requests:disponibilidad_maestro' %}">Disponibilidad</a>
+    <a  href="{% url 'requests:cotizaciones_maestro' %}">Cotizaciones</a>
+    <a href="{% url 'requests:mis_ordenes' %}">Órdenes</a>
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">PANEL DE TRABAJO · MAESTRO</p>
+            <h1>Disponibilidad horaria</h1>
+            <p class="solicitud-subtitulo">Crea bloques libres para poder enviar cotizaciones y recibir reservas de órdenes.</p>
+        </div>
+        <a class="btn-volver-panel" href="{% url 'dashboard' %}">← Volver al panel</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <form method="post" action="{% url 'requests:disponibilidad_maestro' %}" class="tarjeta-formulario">
+        {% csrf_token %}
+        <div class="campo-grupo">
+            <label for="id_inicio">Inicio del bloque</label>
+            <input type="datetime-local" id="id_inicio" name="inicio" required>
+        </div>
+        <div class="campo-grupo">
+            <label for="id_fin">Fin del bloque</label>
+            <input type="datetime-local" id="id_fin" name="fin" required>
+        </div>
+        <div class="acciones-formulario">
+            <button type="submit" class="btn-enviar-solicitud">Agregar bloque</button>
+        </div>
+    </form>
+
+    <section class="lista-solicitudes" style="margin-top: 1.5rem;">
+        {% for bloque in bloques %}
+            <article class="tarjeta-solicitud-item">
+                <div class="solicitud-item-cabecera">
+                    <div>
+                        <span class="solicitud-folio">Bloque #{{ bloque.pk }}</span>
+                        <h2>{{ bloque.inicio|date:"d/m/Y H:i" }} – {{ bloque.fin|date:"H:i" }}</h2>
+                    </div>
+                    <span class="badge-solicitud {% if bloque.reservado %}estado-aceptada{% else %}estado-abierta{% endif %}">
+                        {% if bloque.reservado %}Reservado{% else %}Disponible{% endif %}
+                    </span>
+                </div>
+                {% if not bloque.reservado %}
+                    <div class="solicitud-item-pie">
+                        <span class="cotizaciones-contador">Listo para usar al cotizar</span>
+                        <form method="post" action="{% url 'requests:eliminar_bloque_maestro' bloque.pk %}" class="form-inline-accion">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-nav-accion btn-peligro">Eliminar</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </article>
+        {% empty %}
+            <div class="tarjeta-formulario">
+                <p class="solicitud-subtitulo">Todavía no has registrado bloques horarios.</p>
+            </div>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}
