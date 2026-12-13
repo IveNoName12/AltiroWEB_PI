@@ -1,12 +1,16 @@
 import mimetypes
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.storage import default_storage
+from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
+from django.db import transaction
+from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
-from django.http import FileResponse, Http404
 
 from accounts.models import Usuario
 from audit.models import EventoAuditoria
@@ -15,11 +19,89 @@ from masters.models import PerfilMaestro
 from requests.models import Cotizacion, Orden, Solicitud
 
 
-from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
-from django.http import FileResponse, Http404, HttpResponseForbidden
-from audit.models import EventoAuditoria
-
 signer = TimestampSigner()
+
+
+@login_required
+def mi_perfil_view(request):
+    user = request.user
+    perfil_altiro = getattr(user, "perfil_altiro", None)
+    perfil_maestro = getattr(user, "perfil_maestro", None)
+
+    if request.method == "POST":
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
+        email = request.POST.get("email", "").strip()
+        telefono = request.POST.get("telefono", "").strip()
+        comuna = request.POST.get("comuna", "").strip()
+        descripcion = request.POST.get("descripcion", "").strip()
+        tarifa_raw = request.POST.get("tarifa_base", "").strip()
+        foto_archivo = request.FILES.get("foto_perfil")
+
+        try:
+            if not first_name or not last_name:
+                raise ValidationError("Debes ingresar tu nombre y apellido.")
+            if not email:
+                raise ValidationError("El correo electrónico no puede quedar vacío.")
+
+            tarifa_val = None
+            if perfil_maestro and tarifa_raw != "":
+                tarifa_val = Decimal(tarifa_raw)
+                if tarifa_val < 0:
+                    raise ValidationError("La tarifa base debe ser mayor o igual a 0.")
+
+            if foto_archivo:
+                ext = foto_archivo.name.rsplit(".", 1)[-1].lower() if "." in foto_archivo.name else ""
+                if ext not in {"jpg", "jpeg", "png", "webp"}:
+                    raise ValidationError("La foto de perfil debe ser JPG, PNG o WEBP.")
+                if foto_archivo.size > 5 * 1024 * 1024:
+                    raise ValidationError("La foto de perfil no puede superar los 5 MB.")
+
+            with transaction.atomic():
+                user.first_name = first_name
+                user.last_name = last_name
+                user.email = email
+                user.save(update_fields=["first_name", "last_name", "email"])
+
+                if perfil_altiro:
+                    perfil_altiro.telefono = telefono
+                    perfil_altiro.comuna = comuna
+                    perfil_altiro.save(update_fields=["telefono", "comuna"])
+
+                if perfil_maestro:
+                    perfil_maestro.descripcion = descripcion
+                    campos_maestro = ["descripcion"]
+                    if tarifa_val is not None:
+                        perfil_maestro.tarifa_base = tarifa_val
+                        campos_maestro.append("tarifa_base")
+                    perfil_maestro.save(update_fields=campos_maestro)
+
+            if foto_archivo:
+                ruta_guardada = default_storage.save(
+                    f"avatars/user_{user.pk}_{foto_archivo.name}",
+                    foto_archivo,
+                )
+                request.session["avatar_url"] = default_storage.url(ruta_guardada)
+
+        except (InvalidOperation, ValueError):
+            messages.error(request, "Ingresa una tarifa base numérica válida.")
+        except ValidationError as exc:
+            msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
+            messages.error(request, msg)
+        else:
+            messages.success(request, "Tu perfil se actualizó correctamente.")
+            return redirect("mi_perfil")
+
+    return render(
+        request,
+        "accounts/mi_perfil.html",
+        {
+            "usuario_obj": user,
+            "perfil_altiro": perfil_altiro,
+            "perfil_maestro": perfil_maestro,
+            "avatar_url": request.session.get("avatar_url"),
+        },
+    )
 
 def generar_token_documento(doc_tipo, doc_id):
     return signer.sign(f"{doc_tipo}:{doc_id}")
@@ -33,151 +115,149 @@ def _validar_token_documento(token, tipo_esperado, id_esperado, max_age=300):
 
 
 def _rol(request):
-  try:
-    rol = request.user.perfil_altiro.rol
-  except Exception as exc:
-    raise PermissionDenied("La cuenta no tiene un rol configurado.") from exc
+    try:
+        rol = request.user.perfil_altiro.rol
+    except Exception as exc:
+        raise PermissionDenied("La cuenta no tiene un rol configurado.") from exc
 
-  # Si el usuario no es moderador y tiene un perfil de maestro aprobado y activo,
-  # pasa a tener el rol MAESTRO para ver su portal correspondiente.
-  if rol not in (
-      getattr(Usuario.Rol, "MODERADOR", None),
-      getattr(Usuario.Rol, "ADMIN", None),
-  ):
-    tiene_maestro_aprobado = PerfilMaestro.objects.filter(
-        usuario=request.user,
-        estado_curaduria=PerfilMaestro.Estado.APROBADO,
-        activo=True,
-    ).exists()
-    if tiene_maestro_aprobado:
-      return Usuario.Rol.MAESTRO
+    # Si el usuario no es moderador y tiene un perfil de maestro aprobado y activo,
+    # pasa a tener el rol MAESTRO para ver su portal correspondiente.
+    if rol not in (
+        getattr(Usuario.Rol, "MODERADOR", None),
+        getattr(Usuario.Rol, "ADMIN", None),
+    ):
+        tiene_maestro_aprobado = PerfilMaestro.objects.filter(
+            usuario=request.user,
+            estado_curaduria=PerfilMaestro.Estado.APROBADO,
+            activo=True,
+        ).exists()
+        if tiene_maestro_aprobado:
+            return Usuario.Rol.MAESTRO
 
-  return rol
+    return rol
 
 
 def _requiere_moderador(request):
-  rol = _rol(request)
-  if rol in (Usuario.Rol.CLIENTE, Usuario.Rol.MAESTRO):
-    raise PermissionDenied("No tienes permisos para acceder a este panel.")
-  return rol
+    rol = _rol(request)
+    if rol in (Usuario.Rol.CLIENTE, Usuario.Rol.MAESTRO):
+        raise PermissionDenied("No tienes permisos para acceder a este panel.")
+    return rol
 
 
 def _redireccion_misma_pagina(request, fallback="admin_curaduria"):
-  return redirect(request.META.get("HTTP_REFERER") or fallback)
+    return redirect(request.META.get("HTTP_REFERER") or fallback)
 
 
 @login_required
 def dashboard(request):
-  rol = _rol(request)
+    rol = _rol(request)
 
-  postulacion_pendiente = PerfilMaestro.objects.filter(
-      usuario=request.user,
-      estado_curaduria=PerfilMaestro.Estado.PENDIENTE,
-  ).exists()
+    postulacion_pendiente = PerfilMaestro.objects.filter(
+        usuario=request.user,
+        estado_curaduria=PerfilMaestro.Estado.PENDIENTE,
+    ).exists()
 
-  context = {
-    "rol": rol,
-    "usuario": request.user,
-    "postulacion_pendiente": postulacion_pendiente}
+    context = {
+        "rol": rol,
+        "usuario": request.user,
+        "postulacion_pendiente": postulacion_pendiente,
+    }
 
-  if rol == Usuario.Rol.CLIENTE:
-    context.update(
-      {
-        "solicitudes": Solicitud.objects.filter(cliente=request.user)
-        .order_by("-creada_en")[:5],
-        "ordenes": Orden.objects.filter(cliente=request.user)
-        .order_by("-creada_en")[:5],
-        "cotizaciones": Cotizacion.objects.filter(
-          solicitud__cliente=request.user,
-          estado=Cotizacion.Estado.PENDIENTE,
-        ).count(),
-      }
-    )
-    template = "accounts/dashboard_cliente.html"
-  elif rol == Usuario.Rol.MAESTRO:
-    perfil = getattr(request.user, "perfil_maestro", None)
-    context.update(
-      {
-        "perfil": perfil,
-        "cotizaciones": (
-          Cotizacion.objects.filter(maestro=perfil).order_by("-creada_en")[:5]
-          if perfil
-          else []
-        ),
-        "ordenes": (
-          Orden.objects.filter(maestro=perfil).order_by("-creada_en")[:5]
-          if perfil
-          else []
-        ),
-        "bloques": perfil.bloques.filter(reservado=False).count() if perfil else 0,
-      }
-    )
-    template = "accounts/dashboard_maestro.html"
-  else:
-    context.update(
-      {
-        "pendientes": PerfilMaestro.objects.filter(
-          estado_curaduria=PerfilMaestro.Estado.PENDIENTE
-        ).count(),
-        "maestros": PerfilMaestro.objects.count(),
-        "servicios": Servicio.objects.filter(activo=True).count(),
-        "eventos": EventoAuditoria.objects.count(),
-      }
-    )
-    template = "accounts/dashboard_moderador.html"
+    if rol == Usuario.Rol.CLIENTE:
+        context.update(
+            {
+                "solicitudes": Solicitud.objects.filter(cliente=request.user)
+                .order_by("-creada_en")[:5],
+                "ordenes": Orden.objects.filter(cliente=request.user)
+                .order_by("-creada_en")[:5],
+                "cotizaciones": Cotizacion.objects.filter(
+                    solicitud__cliente=request.user,
+                    estado=Cotizacion.Estado.PENDIENTE,
+                ).count(),
+            }
+        )
+        template = "accounts/dashboard_cliente.html"
+    elif rol == Usuario.Rol.MAESTRO:
+        perfil = getattr(request.user, "perfil_maestro", None)
+        context.update(
+            {
+                "perfil": perfil,
+                "cotizaciones": (
+                    Cotizacion.objects.filter(maestro=perfil).order_by("-creada_en")[:5]
+                    if perfil
+                    else []
+                ),
+                "ordenes": (
+                    Orden.objects.filter(maestro=perfil).order_by("-creada_en")[:5]
+                    if perfil
+                    else []
+                ),
+                "bloques": perfil.bloques.filter(reservado=False).count() if perfil else 0,
+            }
+        )
+        template = "accounts/dashboard_maestro.html"
+    else:
+        context.update(
+            {
+                "pendientes": PerfilMaestro.objects.filter(
+                    estado_curaduria=PerfilMaestro.Estado.PENDIENTE
+                ).count(),
+                "maestros": PerfilMaestro.objects.count(),
+                "servicios": Servicio.objects.filter(activo=True).count(),
+                "eventos": EventoAuditoria.objects.count(),
+            }
+        )
+        template = "accounts/dashboard_moderador.html"
 
-  return render(request, template, context)
+    return render(request, template, context)
 
 
 @login_required
 def dashboard_buscarMaestros(request):
-  rol = _rol(request)
-  maestros = PerfilMaestro.objects.filter(
-    activo=True,
-    estado_curaduria=PerfilMaestro.Estado.APROBADO,
-  )
-  
-  context = {
-    "rol": rol,
-    "usuario": request.user,
-    "maestros": maestros,
-    
-  }
-  return render(request, "accounts/dashboard_buscarMastery.html", context)
+    rol = _rol(request)
+    maestros = PerfilMaestro.objects.filter(
+        activo=True,
+        estado_curaduria=PerfilMaestro.Estado.APROBADO,
+    )
+
+    context = {
+        "rol": rol,
+        "usuario": request.user,
+        "maestros": maestros,
+    }
+    return render(request, "accounts/dashboard_buscarMastery.html", context)
 
 
 @login_required
 def admin_curaduria(request):
-  rol = _requiere_moderador(request)
-  estado_filtro = request.GET.get("estado", PerfilMaestro.Estado.PENDIENTE)
-  perfiles = PerfilMaestro.objects.select_related("usuario").prefetch_related(
-    "licencias"
-  )
-  pendientes = PerfilMaestro.objects.filter(
-    estado_curaduria__iexact="pendiente"
+    rol = _requiere_moderador(request)
+    estado_filtro = request.GET.get("estado", PerfilMaestro.Estado.PENDIENTE)
+    perfiles = PerfilMaestro.objects.select_related("usuario").prefetch_related("licencias")
+    pendientes = PerfilMaestro.objects.filter(
+        estado_curaduria__iexact="pendiente"
     )
-  aprobados = PerfilMaestro.objects.filter(estado_curaduria__iexact="aprobado")
-  rechazados = PerfilMaestro.objects.filter(
-    estado_curaduria__iexact="rechazado"
+    aprobados = PerfilMaestro.objects.filter(estado_curaduria__iexact="aprobado")
+    rechazados = PerfilMaestro.objects.filter(
+        estado_curaduria__iexact="rechazado"
     )
-  suspendidos = PerfilMaestro.objects.filter(
-    estado_curaduria__iexact="suspendido"
-)
+    suspendidos = PerfilMaestro.objects.filter(
+        estado_curaduria__iexact="suspendido"
+    )
 
-  if estado_filtro in PerfilMaestro.Estado.values:
-    perfiles = perfiles.filter(estado_curaduria=estado_filtro)
+    if estado_filtro in PerfilMaestro.Estado.values:
+        perfiles = perfiles.filter(estado_curaduria=estado_filtro)
 
-  context = {
-    "rol": rol,
-    "usuario": request.user,
-    "perfiles": perfiles.order_by("-creado_en"),
-    "estado_filtro": estado_filtro,
-    "pendientes": pendientes,
-    "aprobados": aprobados,
-    "rechazados": rechazados,
-    "suspendidos": suspendidos,
-  }
-  return render(request, "accounts/moder_curaduria.html", context)
+    context = {
+        "rol": rol,
+        "usuario": request.user,
+        "perfiles": perfiles.order_by("-creado_en"),
+        "estado_filtro": estado_filtro,
+        "pendientes": pendientes,
+        "aprobados": aprobados,
+        "rechazados": rechazados,
+        "suspendidos": suspendidos,
+    }
+    return render(request, "accounts/moder_curaduria.html", context)
 
 
 
@@ -192,8 +272,6 @@ def cambiar_estado_maestro(request, maestro_id, accion):
     estado_actual = perfil.estado_curaduria
     motivo = request.POST.get("motivo", "").strip()
 
-    
-
     acciones_permitidas = {
         PerfilMaestro.Estado.PENDIENTE: {"aprobar", "rechazar", "eliminar"},
         PerfilMaestro.Estado.APROBADO: {"suspender"},
@@ -204,11 +282,11 @@ def cambiar_estado_maestro(request, maestro_id, accion):
     acciones_con_motivo = {"rechazar", "eliminar"}
 
     if accion in acciones_con_motivo and not motivo:
-      messages.error(
-          request,
-          "Debes indicar un motivo para rechazar o eliminar la postulación.",
-          )
-      return redirect("detalle_postulante", maestro_id=perfil.pk)
+        messages.error(
+            request,
+            "Debes indicar un motivo para rechazar o eliminar la postulación.",
+        )
+        return redirect("detalle_postulante", maestro_id=perfil.pk)
 
     if accion not in acciones_permitidas.get(estado_actual, set()):
         messages.error(
@@ -223,7 +301,6 @@ def cambiar_estado_maestro(request, maestro_id, accion):
             "No se puede aprobar: el oficio de gas o electricidad requiere licencia SEC vigente.",
         )
         return redirect("detalle_postulante", maestro_id=perfil.pk)
-    
 
     if accion in {"aprobar", "reintegrar"}:
         perfil.estado_curaduria = PerfilMaestro.Estado.APROBADO

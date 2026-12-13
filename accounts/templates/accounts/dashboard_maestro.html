@@ -12,7 +12,7 @@
 {% block navigation %}
 	<nav>
 		<a class="active" href="{% url 'dashboard' %}">Resumen</a>
-    	<a href="#perfil">Mi perfil</a>
+    	<a href="{% url 'mi_perfil' %}">Mi perfil</a>
     	<a href="{% url 'requests:disponibilidad_maestro' %}">Disponibilidad</a>
     	<a href="{% url 'requests:cotizaciones_maestro' %}">Cotizaciones</a>
     	<a href="{% url 'requests:mis_ordenes' %}">Órdenes</a>

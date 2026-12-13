@@ -1,0 +1,105 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}
+    Mi perfil · AlTiro
+{% endblock %}
+
+{% block role_name %}
+    {% if perfil_maestro %}Maestro{% else %}Cliente{% endif %}
+{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'requests/css/crear.css' %}">
+{% endblock %}
+
+{% block navigation %}
+    <a href="{% url 'dashboard' %}">Resumen</a>
+    <a class="active" href="{% url 'mi_perfil' %}">Mi perfil</a>
+    {% if perfil_maestro %}
+        <a href="{% url 'requests:disponibilidad_maestro' %}">Disponibilidad</a>
+        <a href="{% url 'requests:cotizaciones_maestro' %}">Cotizaciones</a>
+        <a href="{% url 'requests:mis_ordenes' %}">Órdenes</a>
+    {% else %}
+        <a href="{% url 'masters_list' %}">Buscar maestros</a>
+        <a href="{% url 'requests:mis_solicitudes' %}">Mis solicitudes</a>
+        <a href="{% url 'requests:mis_ordenes' %}">Mis órdenes</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<main class="solicitud-page">
+    <header class="solicitud-header">
+        <div>
+            <p class="solicitud-eyebrow">CONFIGURACIÓN DE CUENTA</p>
+            <h1>Mi perfil</h1>
+            <p class="solicitud-subtitulo">Actualiza tus datos personales, contacto, ubicación y presentación en AlTiro.</p>
+        </div>
+        <a class="btn-volver-panel" href="{% url 'dashboard' %}">← Volver al panel</a>
+    </header>
+
+    {% if messages %}
+        <section class="mensajes-lista">
+            {% for message in messages %}
+                <div class="mensaje-item">{{ message }}</div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" action="{% url 'mi_perfil' %}" class="tarjeta-formulario">
+        {% csrf_token %}
+
+        <div class="campo-grupo">
+            <label for="id_foto_perfil">Foto de perfil (JPG, PNG o WEBP · máx. 5 MB)</label>
+            {% if avatar_url %}
+                <div style="margin-bottom: 0.5rem;">
+                    <img src="{{ avatar_url }}" alt="Foto de perfil" style="width: 76px; height: 76px; object-fit: cover; border-radius: 999px; border: 2px solid #cbd5e1;">
+                </div>
+            {% endif %}
+            <input type="file" id="id_foto_perfil" name="foto_perfil" accept=".jpg,.jpeg,.png,.webp,image/*">
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_first_name">Nombre</label>
+            <input type="text" id="id_first_name" name="first_name" value="{{ usuario_obj.first_name }}" required>
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_last_name">Apellido</label>
+            <input type="text" id="id_last_name" name="last_name" value="{{ usuario_obj.last_name }}" required>
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_email">Correo electrónico</label>
+            <input type="email" id="id_email" name="email" value="{{ usuario_obj.email }}" required>
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_telefono">Teléfono</label>
+            <input type="text" id="id_telefono" name="telefono" value="{{ perfil_altiro.telefono|default:'' }}" placeholder="+56 9 1234 5678">
+        </div>
+
+        <div class="campo-grupo">
+            <label for="id_comuna">Comuna</label>
+            <input type="text" id="id_comuna" name="comuna" value="{{ perfil_altiro.comuna|default:'' }}" placeholder="Ej. Concepción">
+        </div>
+
+        {% if perfil_maestro %}
+            <div class="campo-grupo">
+                <label for="id_tarifa_base">Tarifa base ($)</label>
+                <input type="number" id="id_tarifa_base" name="tarifa_base" min="0" step="1" value="{{ perfil_maestro.tarifa_base }}">
+            </div>
+
+            <div class="campo-grupo">
+                <label for="id_descripcion">Descripción profesional / bio</label>
+                <textarea id="id_descripcion" name="descripcion" rows="4" placeholder="Describe tu experiencia, trabajos realizados y forma de trabajo...">{{ perfil_maestro.descripcion }}</textarea>
+            </div>
+        {% endif %}
+
+        <div class="acciones-formulario">
+            <button type="submit" class="btn-enviar-solicitud">Guardar cambios</button>
+        </div>
+    </form>
+</main>
+{% endblock %}

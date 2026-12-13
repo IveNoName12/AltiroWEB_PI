@@ -72,6 +72,7 @@ urlpatterns = [
     
     path('solicitudes/',include('requests.urls', namespace='requests')),
 
+    path("mi-perfil/", accounts_views.mi_perfil_view, name="mi_perfil"),
 
     path("test-404/", page_not_found, {"exception": Exception("Vista previa 404")}),
 ]

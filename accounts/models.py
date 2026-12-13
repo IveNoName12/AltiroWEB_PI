@@ -12,6 +12,7 @@ class Usuario(models.Model):
     telefono = models.CharField(max_length=20, blank=True)
     comuna = models.CharField(max_length=100, blank=True)
     activo = models.BooleanField(default=True)
+    foto_perfil = models.ImageField(upload_to="private/avatars/", blank=True, null=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
     class Meta:

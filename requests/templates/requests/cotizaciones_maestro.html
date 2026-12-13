@@ -11,12 +11,12 @@
 
 {% block style %}
 <link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
-<link rel="stylesheet" href="{% static 'requests/css/crear_solicitud.css' %}">
+<link rel="stylesheet" href="{% static 'requests/css/crear.css' %}">
 {% endblock %}
 
 {% block navigation %}
     <a href="{% url 'dashboard' %}">Resumen</a>
-    <a href="#perfil">Mi perfil</a>
+    <a href="{% url 'mi_perfil' %}">Mi perfil</a>
     <a href="{% url 'requests:disponibilidad_maestro' %}">Disponibilidad</a>
     <a class="active" href="{% url 'requests:cotizaciones_maestro' %}">Cotizaciones</a>
     <a href="{% url 'requests:mis_ordenes' %}">Órdenes</a>
